@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plate offline</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d6b46">
+<style>
+/* One phone column. Everything runs on this device: no accounts, no API. */
+:root{--bg:#eef1ee;--card:#fff;--ink:#16261e;--mute:#5c6b63;--line:#d5ddd7;--leaf:#1d6b46;--on:#fff;--haldi:#d99500;--chili:#b83d27}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1713;--card:#17221c;--ink:#e8efea;--mute:#9bada2;--line:#2b3a31;--leaf:#57c08a;--on:#08130d;--haldi:#f0b429;--chili:#ef7a62;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+h1,h2{margin:0;line-height:1.15}h1{font-size:26px}h2{font-size:19px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+button,input,select,.pick{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-width:0}
+button,.pick{cursor:pointer;font-weight:600}.main{background:var(--leaf);color:var(--on);border-color:var(--leaf)}button:disabled{opacity:.5}
+:focus-visible,.pick:focus-within{outline:3px solid var(--haldi);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}.mute{color:var(--mute);font-size:14px;margin:0}[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center}
+#plate{width:220px;height:220px;margin:auto;border-radius:50%;background:conic-gradient(var(--leaf) calc(var(--p,0)*1%),var(--line) 0);display:grid;place-items:center;border:6px solid var(--card);box-shadow:0 0 0 2px var(--line)}
+#plate>div{width:176px;height:176px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#total{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+#macros{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}#macros b{display:block;font-size:20px}
+#goal{width:96px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+#preview{max-width:100%;max-height:240px;border-radius:12px;object-fit:cover;align-self:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border-radius:999px}.chip[aria-pressed="true"]{background:var(--leaf);color:var(--on);border-color:var(--leaf)}
+.chip small{opacity:.75;font-weight:400}
+#grams{font-size:28px;font-weight:700;width:140px;text-align:right}
+#result{font-size:18px}
+.entry{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}.entry>div{flex:1;min-width:0}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;text-align:center;font-size:12px}
+#week i{display:block;background:var(--leaf);border-radius:6px 6px 0 0;min-height:3px}#week i.over{background:var(--chili)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Plate</h1><div class="row"><button id="prev" aria-label="Previous day">‹</button><strong id="day">Today</strong><button id="next" aria-label="Next day">›</button></div></header>
+
+<section aria-live="polite">
+ <div id="plate"><div><span id="total">0</span><span class="mute">kcal eaten</span><strong id="left"></strong></div></div>
+ <div id="macros"><div><b id="mp">0 g</b><span class="mute">Protein</span></div><div><b id="mc">0 g</b><span class="mute">Carbs</span></div><div><b id="mf">0 g</b><span class="mute">Fat</span></div></div>
+ <label class="row mute">Daily goal <input id="goal" type="number" min="1000" max="6000" step="50" value="2000"> kcal</label>
+</section>
+
+<section>
+ <h2>1. Photo of the food on the scale</h2>
+ <label class="pick main" style="text-align:center">Take or choose a photo<input id="photo" type="file" accept="image/*" capture="environment"></label>
+ <img id="preview" alt="Your food photo" hidden>
+ <p class="mute" id="status" role="status">Loading the food model…</p>
+ <div class="chips" id="guesses" hidden></div>
+ <div class="row"><input id="search" list="foodlist" class="grow" placeholder="Not right? Search any food" autocomplete="off"><datalist id="foodlist"></datalist></div>
+</section>
+
+<section id="step2" hidden>
+ <h2>2. Weight from your scale</h2>
+ <div class="row"><strong id="picked" class="grow"></strong><input id="grams" type="number" inputmode="decimal" min="1" max="5000" placeholder="0"><span>g</span></div>
+ <p id="result" aria-live="polite"></p>
+ <label class="row mute"><input type="checkbox" id="teach" checked> Remember this photo as this food, so it is suggested next time</label>
+ <div class="row"><select id="meal" aria-label="Meal"><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select><button class="main grow" id="save" disabled>Save to log</button></div>
+</section>
+
+<section><h2>Meals</h2><div id="log"></div></section>
+<section><h2>Last 7 days</h2><div id="week"></div>
+ <div class="row"><button id="export">Copy backup</button><button id="import">Restore backup</button></div>
+ <p class="mute">Your log lives only in this browser on this device. Copy a backup now and then.</p></section>
+<section>
+ <h2>Add your own food</h2>
+ <div class="row"><input id="cname" placeholder="Name" class="grow"><input id="ckcal" type="number" placeholder="kcal per 100 g" style="width:130px"><button id="cadd">Add</button></div>
+ <p class="mute">Calorie values for dishes are typical averages, so treat them as rough. Your own foods are used as typed.</p>
+</section>
+</main>
+<script src="ort/ort.wasm.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
