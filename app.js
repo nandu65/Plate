@@ -624,7 +624,7 @@ $("csv").onclick = () => {
  <Worksheet ss:Name="Daily Summary">
   <Table>
    <Column ss:Width="90"/><Column ss:Width="85"/><Column ss:Width="95"/><Column ss:Width="90"/><Column ss:Width="105"/><Column ss:Width="80"/><Column ss:Width="80"/><Column ss:Width="75"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="75"/><Column ss:Width="85"/>
-   ${xRow([xCell("Plate — Nutrition, Water & Activity Summary", "String", "title")], 26)}
+   ${xRow([xCell("Bokkalo Diet — Nutrition, Water & Activity Summary", "String", "title")], 26)}
    ${xRow([xCell("Range: " + from + " to " + to + "  |  Daily Goal: " + goal + " kcal", "String", "sub")], 18)}
    ${xRow([xCell("", "String", "sub")], 8)}
    ${xRow(["Date", "Items", "Calories (kcal)", "Goal (kcal)", "Remaining / Over", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)", "Weight (kg)", "Steps", "Status"].map(h => xCell(h, "String", "hdr")), 26)}
@@ -640,7 +640,7 @@ $("csv").onclick = () => {
  <Worksheet ss:Name="Meal Log">
   <Table>
    <Column ss:Width="90"/><Column ss:Width="65"/><Column ss:Width="90"/><Column ss:Width="190"/><Column ss:Width="85"/><Column ss:Width="100"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="80"/>
-   ${xRow([xCell("Plate — Detailed Meal Log", "String", "title")], 26)}
+   ${xRow([xCell("Bokkalo Diet — Detailed Meal Log", "String", "title")], 26)}
    ${xRow([xCell("Range: " + from + " to " + to, "String", "sub")], 18)}
    ${xRow([xCell("", "String", "sub")], 8)}
    ${xRow(["Date", "Time", "Meal", "Food", "Grams (g)", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"].map(h => xCell(h, "String", "hdr")), 26)}
