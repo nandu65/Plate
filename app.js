@@ -259,19 +259,48 @@ function saveEntry(keepLogging) {
 $("save").onclick = () => saveEntry(false);
 $("saveNext").onclick = () => saveEntry(true);
 
+/* ---------- dot circle ---------- */
+const DOTS = (() => {
+  const pts = [], rMax = 71, stepY = 14.2, stepX = 16;
+  for (let row = 0, y = 162; y >= 18; row++, y -= stepY) {
+    const xOff = (row % 2) * (stepX / 2);
+    for (let x = 18 + xOff; x <= 162; x += stepX) {
+      const dx = x - 90, dy = y - 90;
+      if (dx * dx + dy * dy <= rMax * rMax) {
+        const wave = Math.sin(x * 0.09) * 3.5;
+        pts.push({ x, y, sortY: y + wave });
+      }
+    }
+  }
+  return pts.sort((a, b) => b.sortY - a.sortY);
+})();
+function initDots() {
+  const g = $("dotGroup");
+  g.innerHTML = DOTS.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5.6" fill="transparent"/>`).join("");
+}
+initDots();
+
 /* ---------- log ---------- */
 function render() {
   const k = key(dayAt(offset)), list = logs.filter(e => e.date === k).sort((a, b) => a.at - b.at), t = Math.round(sum(list, "kcal"));
   $("day").textContent = offset === 0 ? "Today" : offset === -1 ? "Yesterday" : dayAt(offset).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   $("next").disabled = offset >= 0;
   $("total").textContent = t;
-  $("goalMirror").textContent = goal;
   $("targetDisp").textContent = goal + " kcal goal";
+  const pctNum = Math.round((t / goal) * 100);
+  $("calPct").textContent = pctNum + "%";
   $("left").textContent = t > goal ? (t - goal) : (goal - t);
   $("leftLbl").textContent = t > goal ? "Over" : "Remaining";
-  const pct = Math.min(1, t / goal);
-  $("arc").style.strokeDashoffset = (226 * (1 - pct)).toFixed(1);
-  $("arc").classList.toggle("over", t > goal);
+  const pct = Math.min(1, t / goal), over = t > goal;
+  const fillCount = Math.round(pct * DOTS.length);
+  const dotCol = over ? "var(--over)" : "var(--accent)";
+  const circles = $("dotGroup").children;
+  for (let i = 0; i < circles.length; i++) {
+    circles[i].setAttribute("fill", i < fillCount ? dotCol : "transparent");
+  }
+  $("dotRing").classList.toggle("over", over);
+  $("calBar").style.width = Math.min(100, pct * 100) + "%";
+  $("calBar").style.background = dotCol;
 
   const targets = {
     p: macroGoals.p > 0 ? macroGoals.p : Math.round(goal * 0.25 / 4),
