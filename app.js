@@ -404,12 +404,12 @@ function renderProgress() {
   const totEntries = series.reduce((s, d) => s + d.count, 0);
 
   $("streakDays").textContent = activeDays.length + " / " + series.length;
-  $("weekAvg").textContent = activeDays.length ? Math.round(totKcal / activeDays.length) : 0;
+  $("weekAvg").textContent = (activeDays.length ? Math.round(totKcal / activeDays.length) : 0) + " kcal";
   $("totalLogs").textContent = totEntries;
 
   $("progTotals").replaceChildren(
     ...[
-      ["Total kcal", totKcal],
+      ["Total", totKcal + " kcal"],
       ["Protein", totP + "g"],
       ["Carbs", totC + "g"],
       ["Water", (totW / 1000).toFixed(1) + "L"]
