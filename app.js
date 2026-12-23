@@ -67,7 +67,7 @@ const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0
 const dayAt = o => { const d = new Date(); d.setDate(d.getDate() + o); return d };
 const sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0);
 const r1 = v => Math.round((Number(v) || 0) * 10) / 10;
-const SIM = 0.88;                                  // how alike a photo must be to one you taught
+let SIM = load("pl.sim", 0.85);                                  // how alike a photo must be to one you taught
 const ALIASES = {
   chawal: ["white rice (cooked)", "brown rice (cooked)", "biryani", "rajma chawal", "dal khichdi"],
   bhat: ["white rice (cooked)", "brown rice (cooked)"],
@@ -108,7 +108,7 @@ const ALIASES = {
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
-let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), pendingSync = load("pl.pending", false);
+let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), barcodes = load("pl.barcodes", {}), pendingSync = load("pl.pending", false);
 let offset = 0, cur = null, progDays = 7, progMetric = "kcal";
 
 const THUMB_RULES = [
@@ -550,6 +550,9 @@ function render() {
   const wGoal = 2500, wVal = num(water[k] || 0);
   $("waterDisp").textContent = wVal + " / " + wGoal + " ml";
   $("barWater").style.width = Math.min(100, (wVal / wGoal) * 100) + "%";
+  if (offset === 0 && window.AndroidBridge && AndroidBridge.updateWidget) {
+    try { AndroidBridge.updateWidget(Math.round(goal - t), Math.round(wVal)); } catch (e) {}
+  }
 
   const tr = track[k] || {};
   const parts = [];
@@ -886,7 +889,7 @@ $("exportFlags").onclick = async () => {
   } catch (e) { say("Could not export flagged photos."); }
 };
 $("dljson").onclick = () => {
-  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track, tares, reminders }));
+  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track, tares, reminders, barcodes }));
   say("Backup file downloaded.");
 };
 function restoreData(t) {
@@ -895,9 +898,10 @@ function restoreData(t) {
   taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
   combos = Array.isArray(d.combos) ? d.combos : combos; water = d.water || water; track = d.track || track;
   tares = Array.isArray(d.tares) ? d.tares : tares; reminders = Array.isArray(d.reminders) ? d.reminders : reminders;
+  barcodes = d.barcodes || barcodes;
   store("pl.log", logs); store("pl.goal", goal); store("pl.macros", macroGoals);
   store("pl.taught", taught); store("pl.custom", custom); store("pl.combos", combos); store("pl.water", water); store("pl.track", track);
-  store("pl.tares", tares); store("pl.reminders", reminders);
+  store("pl.tares", tares); store("pl.reminders", reminders); store("pl.barcodes", barcodes);
   fillList(); render(); renderTares(); renderReminders(); say("Backup restored.");
 }
 $("uljson").onchange = async e => {
@@ -908,6 +912,19 @@ $("uljson").onchange = async e => {
 $("export").onclick = async () => { const t = JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track }); try { await navigator.clipboard.writeText(t); say("Backup copied. Paste it into a note or message to keep it.") } catch (e) { window.prompt("Copy this backup:", t) } };
 $("import").onclick = () => { const t = window.prompt("Paste your backup here:"); if (!t) return; try { restoreData(t) } catch (e) { say("That backup could not be read.") } };
 
+$("optSim").value = SIM;
+$("simDisp").textContent = SIM.toFixed(2);
+$("optSim").oninput = () => {
+  SIM = Number($("optSim").value) || 0.85;
+  $("simDisp").textContent = SIM.toFixed(2);
+  store("pl.sim", SIM);
+};
+if (window.AndroidBridge && AndroidBridge.consumeWidgetWater) {
+  try {
+    const addedW = Number(AndroidBridge.consumeWidgetWater()) || 0;
+    if (addedW > 0) { const tk = key(new Date()); water[tk] = num(water[tk] || 0) + addedW; store("pl.water", water); }
+  } catch (e) {}
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 updateSyncUI(); render(); init();
 
@@ -1131,7 +1148,8 @@ function renderReminders() {
 $("remAdd").onclick = async () => {
   const time = $("remTime").value, msg = $("remMsg").value.trim() || "Time to log your meal / water!";
   if (!time) return;
-  const id = Math.floor(Date.now() % 1000000), aud = pendingRemAudio;
+  const maxId = reminders.reduce((m, r) => Math.max(m, Number(r.id) || 0), 100);
+  const id = maxId + 1, aud = pendingRemAudio;
   const rem = { id, time, msg, hasAudio: !!aud };
   if (aud) await mediaOp("readwrite", s => s.put(aud, "rem_" + id)).catch(() => {});
   reminders.push(rem); store("pl.reminders", reminders);
@@ -1139,6 +1157,7 @@ $("remAdd").onclick = async () => {
   pendingRemAudio = null; $("remAudio").value = ""; $("remMsg").value = ""; $("remAudStatus").hidden = true;
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
   renderReminders();
+  say("Added reminder #" + reminders.length + " (" + time + ").");
 };
 let lastRemMin = "";
 setInterval(async () => {
@@ -1158,3 +1177,100 @@ setInterval(async () => {
   }
 }, 20000);
 renderReminders();
+
+/* ---------- homemade recipe calculator ---------- */
+let recIngs = [], recPicked = null;
+function renderRecipe() {
+  $("recIngList").replaceChildren(...recIngs.map((it, idx) => {
+    const row = el("div", null, "row"); row.style.justifyContent = "space-between";
+    row.append(el("span", it.name + " · " + it.g + "g", "mute"));
+    const rm = el("button", "×", "pill-btn"); rm.type = "button";
+    rm.onclick = () => { recIngs.splice(idx, 1); renderRecipe() };
+    row.append(rm); return row;
+  }));
+  const totG = recIngs.reduce((s, i) => s + i.g, 0);
+  const finG = num($("recFinalG").value) || totG;
+  $("recSave").disabled = !(recIngs.length && finG > 0 && $("recName").value.trim());
+  if (!recIngs.length || !finG) { $("recPreview").hidden = true; return }
+  const all = allFoods();
+  let tk = 0, tp = 0, tc = 0, tf = 0, tfb = 0;
+  recIngs.forEach(i => {
+    const f = all[i.name]; if (!f) return;
+    tk += f.k * i.g / 100; tp += f.p * i.g / 100; tc += f.c * i.g / 100; tf += f.f * i.g / 100; tfb += (f.fb || 0) * i.g / 100;
+  });
+  const m = 100 / finG;
+  $("recPreview").hidden = false;
+  $("recPreview").textContent = "Per 100g (" + Math.round(finG) + "g total): " + Math.round(tk * m) + " kcal · P " + r1(tp * m) + "g · C " + r1(tc * m) + "g · F " + r1(tf * m) + "g · Fb " + r1(tfb * m) + "g";
+}
+$("recIngSearch").oninput = () => {
+  const q = norm($("recIngSearch").value), box = $("recIngResults");
+  if (!q) { box.hidden = true; return }
+  const hits = findFoods(q).slice(0, 6);
+  box.hidden = !hits.length;
+  box.replaceChildren(...hits.map(n => {
+    const b = el("button", n, "chip"); b.type = "button";
+    b.onclick = () => { recPicked = n; $("recIngSearch").value = n; box.hidden = true; $("recIngGrams").focus(); };
+    return b;
+  }));
+};
+$("recIngAdd").onclick = () => {
+  const n = norm(recPicked || $("recIngSearch").value), g = num($("recIngGrams").value);
+  if (!allFoods()[n] || !g) return;
+  recIngs.push({ name: n, g });
+  recPicked = null; $("recIngSearch").value = ""; $("recIngGrams").value = "";
+  renderRecipe();
+};
+$("recName").oninput = renderRecipe;
+$("recFinalG").oninput = renderRecipe;
+$("recSave").onclick = () => {
+  const name = norm($("recName").value), totG = recIngs.reduce((s, i) => s + i.g, 0), finG = num($("recFinalG").value) || totG;
+  if (!name || !recIngs.length || !finG) return;
+  const all = allFoods();
+  let tk = 0, tp = 0, tc = 0, tf = 0, tfb = 0;
+  recIngs.forEach(i => { const f = all[i.name]; if (!f) return; tk += f.k * i.g / 100; tp += f.p * i.g / 100; tc += f.c * i.g / 100; tf += f.f * i.g / 100; tfb += (f.fb || 0) * i.g / 100; });
+  const m = 100 / finG;
+  custom[name] = { k: Math.round(tk * m), p: r1(tp * m), c: r1(tc * m), f: r1(tf * m), fb: r1(tfb * m) };
+  store("pl.custom", custom); fillList();
+  recIngs = []; $("recName").value = ""; $("recFinalG").value = ""; renderRecipe();
+  say("Saved recipe '" + name + "' to My Foods.");
+};
+
+/* ---------- saved barcode memory ---------- */
+let activeBarcode = null;
+function handleBarcode(code) {
+  const c = String(code || "").trim();
+  if (!c) return;
+  activeBarcode = c;
+  $("barcodeInput").value = c;
+  const saved = barcodes[c];
+  if (saved && allFoods()[saved.name]) {
+    $("barcodeLinkBar").hidden = true;
+    pick(saved.name, "search", null);
+    if (saved.g) { $("grams").value = saved.g; calc(); }
+    say("Barcode matched: " + saved.name);
+  } else {
+    $("barcodeLinkBar").hidden = false;
+    $("barcodeLbl").textContent = "New barcode: " + c + " — pick a food then tap Link.";
+    say("Barcode " + c + " scanned. Search/pick a food to link it.");
+  }
+}
+$("barcodeInput").onchange = () => handleBarcode($("barcodeInput").value);
+$("linkBarcodeBtn").onclick = () => {
+  if (!activeBarcode || !cur || !cur.picked) { say("Pick a food first to link this barcode."); return }
+  barcodes[activeBarcode] = { name: cur.picked, g: num($("grams").value) || 0 };
+  store("pl.barcodes", barcodes);
+  $("barcodeLinkBar").hidden = true;
+  say("Linked barcode " + activeBarcode + " to " + cur.picked + ".");
+};
+$("barcodeFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (!("BarcodeDetector" in window)) { say("Camera barcode scan not supported in this browser — type the barcode # manually."); e.target.value = ""; return }
+  try {
+    const det = new BarcodeDetector();
+    const bmp = await createImageBitmap(f);
+    const res = await det.detect(bmp);
+    if (res && res.length && res[0].rawValue) handleBarcode(res[0].rawValue);
+    else say("No barcode found in photo. Try closer or type the #.");
+  } catch (err) { say("Could not read barcode. Type the # manually."); }
+  e.target.value = "";
+};

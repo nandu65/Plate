@@ -5,7 +5,9 @@ import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
@@ -262,6 +264,7 @@ public class MainActivity extends Activity {
                     cal.add(Calendar.DAY_OF_YEAR, 1);
                 }
                 Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+                intent.setAction("com.bokkalodiet.REMINDER_" + id);
                 intent.putExtra("id", id);
                 intent.putExtra("msg", msg);
                 intent.putExtra("audioPath", audioPath);
@@ -282,6 +285,7 @@ public class MainActivity extends Activity {
         public void cancelReminder(int id) {
             try {
                 Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+                intent.setAction("com.bokkalodiet.REMINDER_" + id);
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
                 PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, id, intent, flags);
                 AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
@@ -289,6 +293,21 @@ public class MainActivity extends Activity {
                 File f = new File(getFilesDir(), "rem_" + id + ".aud");
                 if (f.exists()) f.delete();
             } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void updateWidget(int remKcal, int waterMl) {
+            SharedPreferences sp = getSharedPreferences("bokkalo_widget", Context.MODE_PRIVATE);
+            sp.edit().putInt("remKcal", remKcal).putInt("waterMl", waterMl).apply();
+            BokkaloWidget.updateAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public int consumeWidgetWater() {
+            SharedPreferences sp = getSharedPreferences("bokkalo_widget", Context.MODE_PRIVATE);
+            int p = sp.getInt("pendingWaterMl", 0);
+            if (p > 0) sp.edit().putInt("pendingWaterMl", 0).apply();
+            return p;
         }
     }
 
