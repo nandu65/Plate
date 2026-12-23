@@ -664,8 +664,9 @@ $("import").onclick = () => { const t = window.prompt("Paste your backup here:")
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 updateSyncUI(); render(); init();
 
-/* ---------- intro splash (16:9 video + audio + floating foods) ---------- */
+/* ---------- intro splash (16:9 video + audio + custom media + floating foods) ---------- */
 let introVidOn = load("pl.introVideo", true), introSndOn = load("pl.introSound", true), introVol = load("pl.introVolume", 100);
+let customVidUrl = null, customAudUrl = null, hasCustomAud = false;
 $("optIntroVid").checked = introVidOn;
 $("optIntroSnd").checked = introSndOn;
 $("optIntroVol").value = introVol;
@@ -678,8 +679,51 @@ $("optIntroVol").oninput = () => {
   introVol = Math.max(0, Math.min(100, Number($("optIntroVol").value) || 0));
   $("volDisp").textContent = introVol + "%";
   $("introVid").volume = introVol / 100;
+  $("introAud").volume = introVol / 100;
   store("pl.introVolume", introVol);
 };
+
+function openMediaDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open("plMedia", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("files");
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function mediaOp(mode, fn) {
+  const db = await openMediaDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("files", mode), req = fn(tx.objectStore("files"));
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function loadCustomMedia() {
+  try {
+    const [vb, ab] = await Promise.all([mediaOp("readonly", s => s.get("vid")), mediaOp("readonly", s => s.get("aud"))]);
+    if (customVidUrl) { URL.revokeObjectURL(customVidUrl); customVidUrl = null; }
+    if (customAudUrl) { URL.revokeObjectURL(customAudUrl); customAudUrl = null; }
+    if (vb) { customVidUrl = URL.createObjectURL(vb); $("introVid").src = customVidUrl; $("resetCustomVid").hidden = false; }
+    else { $("introVid").src = "intro.mp4"; $("resetCustomVid").hidden = true; }
+    if (ab) { customAudUrl = URL.createObjectURL(ab); $("introAud").src = customAudUrl; hasCustomAud = true; $("resetCustomAud").hidden = false; }
+    else { $("introAud").removeAttribute("src"); hasCustomAud = false; $("resetCustomAud").hidden = true; }
+  } catch (e) {}
+}
+$("customVidFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { await mediaOp("readwrite", s => s.put(f, "vid")); await loadCustomMedia(); $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Custom video saved locally."; }
+  catch (err) { $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Could not save custom video."; }
+  e.target.value = "";
+};
+$("customAudFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { await mediaOp("readwrite", s => s.put(f, "aud")); await loadCustomMedia(); $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Custom audio saved locally."; }
+  catch (err) { $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Could not save custom audio."; }
+  e.target.value = "";
+};
+$("resetCustomVid").onclick = async () => { await mediaOp("readwrite", s => s.delete("vid")); await loadCustomMedia(); $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Reset to default intro video."; };
+$("resetCustomAud").onclick = async () => { await mediaOp("readwrite", s => s.delete("aud")); await loadCustomMedia(); $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Reset to default intro audio."; };
 
 function buildFloatingFoods() {
   const ov = $("introOverlay");
@@ -713,32 +757,47 @@ function buildFloatingFoods() {
 }
 
 function closeIntro() {
-  const ov = $("introOverlay"), v = $("introVid");
-  v.pause(); ov.classList.add("fade");
+  const ov = $("introOverlay"), v = $("introVid"), a = $("introAud");
+  v.pause(); a.pause(); ov.classList.add("fade");
   setTimeout(() => { ov.hidden = true; ov.classList.remove("fade") }, 380);
 }
 
 async function playIntro(force) {
+  await loadCustomMedia();
   const useV = force ? true : introVidOn, useS = introSndOn && introVol > 0;
   if (!useV && !useS) return;
-  const ov = $("introOverlay"), v = $("introVid");
-  v.volume = introVol / 100;
+  const ov = $("introOverlay"), v = $("introVid"), a = $("introAud");
+  v.volume = introVol / 100; a.volume = introVol / 100;
   if (!useV && useS) {
-    v.muted = false; v.currentTime = 0;
-    v.play().catch(() => {});
+    const sndEl = hasCustomAud ? a : v;
+    sndEl.muted = false; sndEl.currentTime = 0;
+    sndEl.play().catch(() => {});
     return;
   }
   buildFloatingFoods();
   ov.hidden = false; ov.classList.remove("fade");
-  v.currentTime = 0; v.muted = !useS;
-  try {
-    await v.play();
-  } catch (e) {
+  v.currentTime = 0; a.currentTime = 0;
+  if (hasCustomAud) {
     v.muted = true;
     v.play().catch(() => {});
     if (useS) {
-      const unlock = () => { if (!ov.hidden && introSndOn && introVol > 0) { v.muted = false; v.volume = introVol / 100 } };
-      ov.addEventListener("pointerdown", unlock, { once: true });
+      a.muted = false;
+      a.play().catch(() => {
+        const unlock = () => { if (!ov.hidden && introSndOn && introVol > 0) { a.muted = false; a.volume = introVol / 100; a.play().catch(() => {}) } };
+        ov.addEventListener("pointerdown", unlock, { once: true });
+      });
+    }
+  } else {
+    v.muted = !useS;
+    try {
+      await v.play();
+    } catch (e) {
+      v.muted = true;
+      v.play().catch(() => {});
+      if (useS) {
+        const unlock = () => { if (!ov.hidden && introSndOn && introVol > 0) { v.muted = false; v.volume = introVol / 100 } };
+        ov.addEventListener("pointerdown", unlock, { once: true });
+      }
     }
   }
 }
