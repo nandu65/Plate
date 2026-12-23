@@ -48,20 +48,19 @@ function applyTheme(t) {
 applyTheme(localStorage.getItem("pl.theme") || "light");
 $("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 $("editGoalBtn").onclick = () => { $("goalBox").hidden = !$("goalBox").hidden; if (!$("goalBox").hidden) $("goal").focus() };
-$("quickAddBtn").onclick = () => jumpToLog(true, false);
-$("navSearchBtn").onclick = () => jumpToLog(true, true);
+$("quickAddBtn").onclick = () => jumpToLog(true);
 $("fabCam").onclick = () => { showTab("home"); $("logCard").scrollIntoView({ behavior: "smooth", block: "center" }); $("photo").click(); };
 document.querySelectorAll(".back-home").forEach(b => b.onclick = () => showTab("home"));
 
-function jumpToLog(focusSearch, showFilters) {
+function jumpToLog(focusSearch) {
   showTab("home");
-  if (showFilters) $("filterSortBox").hidden = false;
   $("logCard").scrollIntoView({ behavior: "smooth", block: "center" });
   if (focusSearch) setTimeout(() => $("search").focus(), 120);
 }
 function showTab(name) {
   document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  if (name === "browse") renderBrowse();
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -150,32 +149,11 @@ function renderRecent() {
     return b;
   }));
 }
-function matchCat(f) {
-  if (!f || activeCat === "all") return true;
-  if (activeCat === "hp") return (f.p || 0) >= 12;
-  if (activeCat === "hfb") return (f.fb || 0) >= 4;
-  if (activeCat === "hc") return (f.c || 0) >= 35;
-  if (activeCat === "lf") return (f.f || 0) <= 3;
-  if (activeCat === "lc") return (f.k || 0) <= 100;
-  return f.cat === activeCat;
-}
-function sortHits(hits, all) {
-  if (activeSort === "best") return hits;
-  return hits.slice().sort((a, b) => {
-    const fa = all[a], fb = all[b];
-    if (activeSort === "p_desc") return (fb.p || 0) - (fa.p || 0);
-    if (activeSort === "fb_desc") return (fb.fb || 0) - (fa.fb || 0);
-    if (activeSort === "c_desc") return (fb.c || 0) - (fa.c || 0);
-    if (activeSort === "k_asc") return (fa.k || 0) - (fb.k || 0);
-    if (activeSort === "k_desc") return (fb.k || 0) - (fa.k || 0);
-    return 0;
-  });
-}
-function findFoods(q) {
-  const all = allFoods(), names = Object.keys(all).filter(n => matchCat(all[n])).sort();
-  if (!q) return activeCat === "all" && activeSort === "best" ? [] : sortHits(names, all).slice(0, 16);
+function findFoods(q, cat = "all", srt = "best", lim = 16) {
+  const all = allFoods(), names = Object.keys(all).filter(n => matchCat(all[n], cat)).sort();
+  if (!q) return cat === "all" && srt === "best" ? sortHits(names, all, srt).slice(0, lim) : sortHits(names, all, srt).slice(0, lim);
   const hits = [], seen = new Set();
-  const add = n => { if (all[n] && matchCat(all[n]) && !seen.has(n)) { seen.add(n); hits.push(n) } };
+  const add = n => { if (all[n] && matchCat(all[n], cat) && !seen.has(n)) { seen.add(n); hits.push(n) } };
   const als = n => (all[n] && Array.isArray(all[n].aliases)) ? all[n].aliases.map(norm) : [];
 
   names.filter(n => n === q).forEach(add);
@@ -187,25 +165,93 @@ function findFoods(q) {
   Object.entries(ALIASES).forEach(([alias, targets]) => {
     if (alias === q || alias.includes(q) || q.includes(alias)) targets.forEach(add);
   });
-  return sortHits(hits, all).slice(0, 16);
+  return sortHits(hits, all, srt).slice(0, lim);
+}
+function matchCat(f, cat = activeCat) {
+  if (!f || cat === "all") return true;
+  if (cat === "hp") return (f.p || 0) >= 12;
+  if (cat === "hfb") return (f.fb || 0) >= 4;
+  if (cat === "hc") return (f.c || 0) >= 35;
+  if (cat === "lf") return (f.f || 0) <= 3;
+  if (cat === "lc") return (f.k || 0) <= 100;
+  return f.cat === cat;
+}
+function sortHits(hits, all, srt = activeSort) {
+  if (srt === "best") return hits;
+  return hits.slice().sort((a, b) => {
+    const fa = all[a], fb = all[b];
+    if (srt === "p_desc") return (fb.p || 0) - (fa.p || 0);
+    if (srt === "fb_desc") return (fb.fb || 0) - (fa.fb || 0);
+    if (srt === "c_desc") return (fb.c || 0) - (fa.c || 0);
+    if (srt === "k_asc") return (fa.k || 0) - (fb.k || 0);
+    if (srt === "k_desc") return (fb.k || 0) - (fa.k || 0);
+    return 0;
+  });
 }
 function renderSearch() {
   const q = norm($("search").value), box = $("sresults");
-  if (!q && activeCat === "all" && activeSort === "best") { box.hidden = true; box.replaceChildren(); return }
-  const all = allFoods(), hits = findFoods(q);
+  if (!q) { box.hidden = true; box.replaceChildren(); return }
+  const all = allFoods(), hits = findFoods(q, "all", "best", 12);
   box.hidden = false;
   if (!hits.length) { box.replaceChildren(el("span", "No match. Add it below under Foods.", "mute")); return }
   box.replaceChildren(...hits.map(n => {
     const b = el("button", null, "chip"), th = foodThumb(n);
     if (th) { const im = el("img", null, "chip-thumb"); im.src = th; im.alt = ""; b.append(im) }
     b.append(document.createTextNode(n + " "), el("small", Math.round(all[n].k) + " kcal"));
-    b.onclick = () => { pick(n, "search", null); $("search").value = ""; activeCat = "all"; activeSort = "best"; $("filterSel").value = "all"; $("sortSel").value = "best"; renderSearch() };
+    b.onclick = () => { pick(n, "search", null); $("search").value = ""; renderSearch() };
     return b;
   }));
 }
-$("toggleFilterBtn").onclick = () => { $("filterSortBox").hidden = !$("filterSortBox").hidden; };
-$("filterSel").onchange = () => { activeCat = $("filterSel").value; renderSearch(); };
-$("sortSel").onchange = () => { activeSort = $("sortSel").value; renderSearch(); };
+
+let browsePicked = null;
+function showBrowseDetail(n) {
+  const f = allFoods()[n]; if (!f) return;
+  browsePicked = n;
+  $("bDetail").hidden = false;
+  const th = foodThumb(n);
+  if (th) { $("bDetImg").src = th; $("bDetImg").hidden = false; } else { $("bDetImg").hidden = true; }
+  $("bDetName").textContent = n;
+  $("bDetMeta").textContent = (f.cat || "Custom") + (f.state ? " · " + f.state : "") + (f.src ? " · " + f.src : "") + (f.pc ? " · 1 pc ≈ " + f.pc + "g" : "");
+  $("bDetMacros").replaceChildren(...[
+    ["kcal", Math.round(f.k)],
+    ["Protein", r1(f.p) + "g"],
+    ["Carbs", r1(f.c) + "g"],
+    ["Fat", r1(f.f) + "g"],
+    ["Fiber", r1(f.fb || 0) + "g"]
+  ].map(([lbl, val]) => {
+    const k = el("div", null, "kpi"); k.style.padding = "8px 4px";
+    k.append(el("b", String(val)), el("span", lbl));
+    return k;
+  }));
+  $("bDetAliases").textContent = (f.aliases && f.aliases.length) ? ("Aliases: " + f.aliases.join(", ")) : "";
+  $("bDetail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function renderBrowse() {
+  const q = norm($("bSearch").value), all = allFoods();
+  const hits = findFoods(q, activeCat, activeSort, 40);
+  $("bCount").textContent = hits.length + " food" + (hits.length === 1 ? "" : "s") + " shown (values per 100 g). Tap any food to view all macros.";
+  $("bResults").replaceChildren(...(hits.length ? hits.map(n => {
+    const f = all[n], card = el("div", null, "meal-card"), th = foodThumb(n);
+    card.style.cursor = "pointer";
+    let lead;
+    if (th) { lead = el("img", null, "meal-thumb"); lead.src = th; lead.alt = ""; }
+    else { lead = el("div", null, "meal-ico Lunch"); lead.textContent = "🍽"; }
+    const body = el("div", null, "meal-body");
+    body.append(
+      el("div", f.cat || "Custom", "meal-top"),
+      el("div", n, "meal-name"),
+      el("div", Math.round(f.k) + " kcal · P: " + r1(f.p) + "g · C: " + r1(f.c) + "g · F: " + r1(f.f) + "g · Fb: " + r1(f.fb || 0) + "g", "meal-macros")
+    );
+    card.append(lead, body);
+    card.onclick = () => showBrowseDetail(n);
+    return card;
+  }) : [el("p", "No foods match this filter.", "mute")]));
+}
+$("bSearch").oninput = renderBrowse;
+$("filterSel").onchange = () => { activeCat = $("filterSel").value; renderBrowse(); };
+$("sortSel").onchange = () => { activeSort = $("sortSel").value; renderBrowse(); };
+$("bDetClose").onclick = () => { $("bDetail").hidden = true; };
+$("bDetLog").onclick = () => { if (!browsePicked) return; showTab("home"); pick(browsePicked, "search", null); $("logCard").scrollIntoView({ behavior: "smooth", block: "center" }); };
 
 /* ---------- model ---------- */
 async function init() {

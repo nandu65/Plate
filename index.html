@@ -444,38 +444,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <span class="mute" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Recent</span>
         <div class="chips" id="recentChips"></div>
       </div>
-      <div class="row" style="gap:6px">
-        <input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off">
-        <button id="toggleFilterBtn" class="pill-btn" type="button" title="Filter & Sort">Filter</button>
-      </div>
-      <div id="filterSortBox" class="row" hidden style="gap:6px">
-        <select id="filterSel" class="grow" aria-label="Filter foods" style="font-size:13px;padding:8px 10px">
-          <option value="all">All foods</option>
-          <option value="hp">High Protein (≥12g)</option>
-          <option value="hc">High Carbs (≥35g)</option>
-          <option value="hfb">High Fiber (≥4g)</option>
-          <option value="lf">Low Fat (≤3g)</option>
-          <option value="lc">Low Calorie (≤100 kcal)</option>
-          <option value="South Indian breakfast">South Indian</option>
-          <option value="Protein foods">Protein foods</option>
-          <option value="Rice & grains">Rice &amp; grains</option>
-          <option value="Indian breads">Indian breads</option>
-          <option value="Curries & dals">Curries &amp; dals</option>
-          <option value="Vegetables">Vegetables</option>
-          <option value="Fruits">Fruits</option>
-          <option value="Dairy">Dairy</option>
-          <option value="Snacks & street food">Nuts, Seeds &amp; Snacks</option>
-          <option value="Drinks">Drinks</option>
-        </select>
-        <select id="sortSel" aria-label="Sort foods" style="font-size:13px;padding:8px 10px">
-          <option value="best">Sort: Best / A–Z</option>
-          <option value="p_desc">Highest Protein</option>
-          <option value="fb_desc">Highest Fiber</option>
-          <option value="c_desc">Highest Carbs</option>
-          <option value="k_asc">Lowest Calories</option>
-          <option value="k_desc">Highest Calories</option>
-        </select>
-      </div>
+      <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"></div>
       <div class="row" style="gap:6px">
         <label class="pick cam-btn grow" style="padding:10px 12px;font-size:13.5px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -587,6 +556,62 @@ button:disabled{opacity:.45;cursor:default;transform:none}
     <div id="log" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
 
+  <!-- SEARCH & BROWSE TAB -->
+  <div class="panel" data-panel="browse" hidden>
+    <div class="card-head" style="padding:0 2px"><button class="pill-btn back-home" type="button">‹ Back to Home</button></div>
+    <section class="card">
+      <h2>Search, Filter &amp; Sort Foods</h2>
+      <div class="row"><input id="bSearch" class="grow" placeholder="Search foods or aliases (e.g. perugu, annam, whey)" autocomplete="off"></div>
+      <div class="row" style="gap:6px">
+        <select id="filterSel" class="grow" aria-label="Filter foods" style="font-size:13px;padding:8px 10px">
+          <option value="all">All foods</option>
+          <option value="hp">High Protein (≥12g)</option>
+          <option value="hc">High Carbs (≥35g)</option>
+          <option value="hfb">High Fiber (≥4g)</option>
+          <option value="lf">Low Fat (≤3g)</option>
+          <option value="lc">Low Calorie (≤100 kcal)</option>
+          <option value="South Indian breakfast">South Indian</option>
+          <option value="Protein foods">Protein foods</option>
+          <option value="Rice & grains">Rice &amp; grains</option>
+          <option value="Indian breads">Indian breads</option>
+          <option value="Curries & dals">Curries &amp; dals</option>
+          <option value="Vegetables">Vegetables</option>
+          <option value="Fruits">Fruits</option>
+          <option value="Dairy">Dairy</option>
+          <option value="Snacks & street food">Nuts, Seeds &amp; Snacks</option>
+          <option value="Drinks">Drinks</option>
+        </select>
+        <select id="sortSel" aria-label="Sort foods" style="font-size:13px;padding:8px 10px">
+          <option value="best">Sort: Best / A–Z</option>
+          <option value="p_desc">Highest Protein</option>
+          <option value="fb_desc">Highest Fiber</option>
+          <option value="c_desc">Highest Carbs</option>
+          <option value="k_asc">Lowest Calories</option>
+          <option value="k_desc">Highest Calories</option>
+        </select>
+      </div>
+      <p id="bCount" class="mute" style="font-size:12px"></p>
+    </section>
+
+    <section id="bDetail" class="card" hidden>
+      <div class="card-head">
+        <div class="row" style="gap:10px">
+          <img id="bDetImg" class="pick-thumb" alt="" hidden>
+          <div>
+            <strong id="bDetName" style="text-transform:capitalize;font-size:17px;display:block"></strong>
+            <span id="bDetMeta" class="mute" style="font-size:12px"></span>
+          </div>
+        </div>
+        <button id="bDetClose" class="pill-btn" type="button">✕</button>
+      </div>
+      <div id="bDetMacros" class="kpi-row" style="grid-template-columns:repeat(5,1fr);gap:6px"></div>
+      <p id="bDetAliases" class="mute" style="font-size:12px"></p>
+      <div class="row"><button id="bDetLog" class="main grow" type="button">Log this food ›</button></div>
+    </section>
+
+    <div id="bResults" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+
   <!-- PROGRESS & EXPORT TAB -->
   <div class="panel" data-panel="progress" hidden>
     <div class="card-head" style="padding:0 2px"><button class="pill-btn back-home" type="button">‹ Back to Home</button></div>
@@ -678,7 +703,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
   <button id="fabCam" class="cam-dock" aria-label="Log food">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
   </button>
-  <button id="navSearchBtn" type="button">
+  <button data-tab="browse">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     Search
   </button>
