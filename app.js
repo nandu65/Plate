@@ -195,13 +195,109 @@ function toTensor(img) {
 const softmax = a => { const m = Math.max(...a), e = a.map(v => Math.exp(v - m)), t = e.reduce((p, q) => p + q, 0); return e.map(v => v / t) };
 const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i] } return d / (Math.sqrt(x * y) || 1) };
 
+const SEG_MAP = { 0b1111110: "0", 0b0110000: "1", 0b1101101: "2", 0b1111001: "3", 0b0110011: "4", 0b1011011: "5", 0b1011111: "6", 0b1110000: "7", 0b1111111: "8", 0b1111011: "9" };
+function readScaleGrams(img) {
+  try {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h) return null;
+    const sc = Math.min(1, 600 / w), nw = Math.round(w * sc), nh = Math.round(h * sc);
+    const c = document.createElement("canvas"); c.width = nw; c.height = nh;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, nw, nh);
+    const d = ctx.getImageData(0, 0, nw, nh).data;
+    const pxG = (x, y) => d[(y * nw + x) * 4 + 1];
+    const y0 = Math.floor(nh * 0.45);
+    let gxMin = nw, gxMax = 0, gyMin = nh, gyMax = 0, cnt = 0;
+    for (let y = y0; y < nh; y++) {
+      for (let x = 0; x < nw; x++) {
+        const i = (y * nw + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+        if (g > 110 && (g - Math.max(r, b)) > 45) {
+          cnt++;
+          if (x < gxMin) gxMin = x; if (x > gxMax) gxMax = x;
+          if (y < gyMin) gyMin = y; if (y > gyMax) gyMax = y;
+        }
+      }
+    }
+    if (cnt < 300 || (gxMax - gxMin) < 25 || (gyMax - gyMin) < 12) return null;
+    const padX = Math.max(3, Math.floor((gxMax - gxMin) * 0.08)), padY = Math.max(2, Math.floor((gyMax - gyMin) * 0.10));
+    const x1 = gxMin + padX, y1 = gyMin + padY, x2 = gxMax - padX, y2 = gyMax - padY;
+    const bw = x2 - x1 + 1, bh = y2 - y1 + 1;
+    if (bw < 15 || bh < 10) return null;
+
+    const gv = [];
+    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) gv.push(pxG(x, y));
+    gv.sort((a, b) => a - b);
+    const p5 = gv[Math.floor(gv.length * 0.05)], p75 = gv[Math.floor(gv.length * 0.75)];
+    const thresh = p75 - Math.max(16, (p75 - p5) * 0.45);
+
+    const colDark = [];
+    for (let x = x1; x <= x2; x++) {
+      let s = 0; for (let y = y1; y <= y2; y++) if (pxG(x, y) < thresh) s++;
+      colDark.push(s);
+    }
+    const segs = [], minCol = Math.max(2, Math.floor(bh * 0.10));
+    let inSeg = false, sx = 0;
+    for (let i = 0; i < colDark.length; i++) {
+      if (colDark[i] >= minCol && !inSeg) { inSeg = true; sx = i; }
+      else if (colDark[i] < minCol && inSeg) { inSeg = false; if (i - sx >= Math.max(2, Math.floor(bh * 0.10))) segs.push([x1 + sx, x1 + i - 1]); }
+    }
+    if (inSeg && (colDark.length - sx) >= Math.max(2, Math.floor(bh * 0.10))) segs.push([x1 + sx, x2]);
+
+    const sz = (ax1, ay1, ax2, ay2) => {
+      let tot = 0, dark = 0;
+      for (let yy = Math.max(y1, ay1); yy <= Math.min(y2, ay2); yy++) {
+        for (let xx = Math.max(x1, ax1); xx <= Math.min(x2, ax2); xx++) {
+          tot++; if (pxG(xx, yy) < thresh) dark++;
+        }
+      }
+      return tot ? dark / tot : 0;
+    };
+
+    let out = "";
+    for (const [dx1, dx2] of segs) {
+      let dy1 = y2, dy2 = y1;
+      for (let y = y1; y <= y2; y++) {
+        for (let x = dx1; x <= dx2; x++) if (pxG(x, y) < thresh) { if (y < dy1) dy1 = y; if (y > dy2) dy2 = y; break; }
+      }
+      const dh = dy2 - dy1 + 1, dw = dx2 - dx1 + 1;
+      if (dh < bh * 0.45) continue;
+      if (dw < dh * 0.25) { out += "1"; continue; }
+      const a = sz(dx1 + Math.floor(dw * 0.20), dy1, dx1 + Math.floor(dw * 0.80), dy1 + Math.floor(dh * 0.18)) > 0.35;
+      const b = sz(dx1 + Math.floor(dw * 0.60), dy1 + Math.floor(dh * 0.14), dx2, dy1 + Math.floor(dh * 0.45)) > 0.28;
+      const c2 = sz(dx1 + Math.floor(dw * 0.45), dy1 + Math.floor(dh * 0.55), dx2, dy1 + Math.floor(dh * 0.86)) > 0.28;
+      const dd = sz(dx1 + Math.floor(dw * 0.22), dy1 + Math.floor(dh * 0.84), dx1 + Math.floor(dw * 0.78), dy2) > 0.38;
+      const ee = sz(dx1, dy1 + Math.floor(dh * 0.55), dx1 + Math.floor(dw * 0.35), dy1 + Math.floor(dh * 0.86)) > 0.28;
+      const ff = sz(dx1, dy1 + Math.floor(dh * 0.14), dx1 + Math.floor(dw * 0.35), dy1 + Math.floor(dh * 0.45)) > 0.28;
+      const gg = sz(dx1 + Math.floor(dw * 0.22), dy1 + Math.floor(dh * 0.42), dx1 + Math.floor(dw * 0.78), dy1 + Math.floor(dh * 0.58)) > 0.35;
+      const code = (a << 6) | (b << 5) | (c2 << 4) | (dd << 3) | (ee << 2) | (ff << 1) | gg;
+      const ch = SEG_MAP[code];
+      if (!ch) return null;
+      out += ch;
+    }
+    const numVal = Number(out);
+    return (out.length >= 1 && out.length <= 4 && numVal >= 1 && numVal <= 5000) ? numVal : null;
+  } catch (e) { return null; }
+}
+
+const SPLIT_DISHES = {
+  "rajma chawal": ["white rice (cooked)", "rajma (cooked)"],
+  "dal khichdi": ["white rice (cooked)", "dal (cooked, with tadka)"],
+  "chole bhature": ["chole (cooked)", "chapati"],
+  "puri bhaji": ["poori (plain)", "aloo mutter"],
+  "curd rice": ["white rice (cooked)", "curd"],
+  "bisi bele bath": ["white rice (cooked)", "sambar"],
+  "thali": ["white rice (cooked)", "dal (cooked, with tadka)", "chapati", "mixed veg sabzi"]
+};
+
 $("photo").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   const url = previewUrl = URL.createObjectURL(f), img = new Image(); img.src = url;
   try { await img.decode() } catch (err) { say("That photo could not be read. Try a JPEG or PNG."); return }
-  $("preview").src = url; $("previewWrap").hidden = false; $("resetLogCard").hidden = false; cur = { emb: null, picked: null, from: null };
-  if (!ready) { say("Photo recognition is not available. Search the food by name below."); showGuesses([]); return }
+  $("preview").src = url; $("previewWrap").hidden = false; $("resetLogCard").hidden = false;
+  const scaleG = readScaleGrams(img);
+  cur = { emb: null, picked: null, from: null, scaleGrams: scaleG };
+  if (!ready) { say(scaleG ? ("Scale read: " + scaleG + " g. Search the food below.") : "Photo recognition is not available. Search the food by name below."); showGuesses([]); return }
   say("Looking…");
   try {
     const out = await session.run({ [session.inputNames[0]]: toTensor(img) });
@@ -211,8 +307,9 @@ $("photo").onchange = async e => {
     const mine = {}; taught.forEach(t => { const s = cosine(cur.emb, t.emb); if (s >= SIM && (!mine[t.name] || s > mine[t.name])) mine[t.name] = s });
     const yours = Object.entries(mine).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => ({ name: n, note: "yours" }));
     const list = yours.concat(top.filter(t => !yours.some(y => y.name === t.name)));
-    showGuesses(list); say("Tap the right food, or search for it. Then enter the grams.");
-  } catch (err) { say("Could not read this photo with the model. Search the food by name instead."); showGuesses([]) }
+    showGuesses(list);
+    say(scaleG ? ("Scale read: " + scaleG + " g · Tap the right food or search.") : "Tap the right food, or search for it. Then enter the grams.");
+  } catch (err) { say(scaleG ? ("Scale read: " + scaleG + " g · Search the food by name.") : "Could not read this photo with the model. Search the food by name instead."); showGuesses([]) }
 };
 
 function showGuesses(list) {
@@ -236,7 +333,24 @@ function pick(name, from, btn) {
   const srcTag = custom[keyName] ? "Custom food" : ((f.cat ? f.cat + " · " : "") + (f.src || "IFCT / USDA") + (f.ver === "verified" ? " ✓" : " (est.)"));
   $("foodSource").textContent = srcTag;
   $("teach").parentElement.hidden = !cur.emb || from === "yours";
-  const lw = lastWeights[keyName];
+  const splitParts = SPLIT_DISHES[keyName];
+  if (splitParts) {
+    $("splitBtn").hidden = false;
+    $("splitBtn").onclick = () => {
+      const box = $("sresults"); box.hidden = false;
+      box.replaceChildren(...splitParts.filter(n => allFoods()[n]).map(n => {
+        const b = el("button", null, "chip"), th = foodThumb(n);
+        if (th) { const im = el("img", null, "chip-thumb"); im.src = th; im.alt = ""; b.append(im) }
+        b.append(document.createTextNode(n + " "), el("small", Math.round(allFoods()[n].k) + " kcal"));
+        b.onclick = () => pick(n, "search", null);
+        return b;
+      }));
+      say("Pick each item separately and enter its grams.");
+    };
+  } else {
+    $("splitBtn").hidden = true;
+  }
+  const lw = (cur && cur.scaleGrams) ? cur.scaleGrams : lastWeights[keyName];
   $("grams").value = lw ? lw : "";
   if (f.pc > 0) {
     $("pieceBox").hidden = false;
@@ -364,9 +478,24 @@ function render() {
       el("div", e.name, "meal-name"),
       el("div", Math.round(e.kcal) + " kcal · " + e.g + " g · P: " + r1(e.p) + "g · C: " + r1(e.c) + "g · F: " + r1(e.f) + "g", "meal-macros")
     );
+    const editBtn = el("button", "Edit", "pill-btn");
+    editBtn.onclick = () => {
+      const f = allFoods()[norm(e.name)];
+      const ng = window.prompt("Update grams for " + e.name + ":", String(e.g));
+      if (ng === null) return;
+      const gVal = num(ng);
+      if (!gVal) return;
+      if (f) {
+        e.g = gVal; e.kcal = f.k * gVal / 100; e.p = f.p * gVal / 100; e.c = f.c * gVal / 100; e.f = f.f * gVal / 100;
+      } else if (e.g > 0) {
+        const ratio = gVal / e.g;
+        e.g = gVal; e.kcal *= ratio; e.p *= ratio; e.c *= ratio; e.f *= ratio;
+      }
+      store("pl.log", logs); render(); say("Updated " + e.name + " to " + gVal + " g.");
+    };
     const x = el("button", "Remove", "rm-btn");
     x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() };
-    card.append(lead, body, x);
+    card.append(lead, body, editBtn, x);
     return card;
   }) : [el("p", "Nothing logged for this day yet. Tap the camera button below to add a meal.", "mute")]));
 
