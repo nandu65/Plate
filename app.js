@@ -488,32 +488,111 @@ function downloadBlob(name, type, text) {
 const csvCell = v => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s };
 $("expTo").value = key(new Date());
 $("expFrom").value = key(dayAt(-6));
-$("csv").onclick = () => {
+const xmlEsc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const xCell = (v, type = "String", style = "cell") => `<Cell ss:StyleID="${style}"><Data ss:Type="${type}">${xmlEsc(v)}</Data></Cell>`;
+const xRow = (cells, h = 22) => `<Row ss:Height="${h}">${cells.join("")}</Row>`;
+
+function getExportRange() {
   const from = $("expFrom").value || "0000-00-00", to = $("expTo").value || "9999-99-99";
   const inRange = logs.filter(e => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
   const waterDates = Object.keys(water).filter(d => d >= from && d <= to && water[d] > 0);
-  if (!inRange.length && !waterDates.length) { say("Nothing logged in that date range."); return }
+  const allDates = Array.from(new Set([...inRange.map(e => e.date), ...waterDates])).sort();
+  return { from, to, inRange, allDates };
+}
 
+$("csv").onclick = () => {
+  const { from, to, inRange, allDates } = getExportRange();
+  if (!allDates.length) { say("Nothing logged in that date range."); return }
+
+  let gK = 0, gP = 0, gC = 0, gF = 0, gW = 0, gG = 0;
+  const sumRows = allDates.map((dt, idx) => {
+    const dl = inRange.filter(e => e.date === dt);
+    const dk = Math.round(sum(dl, "kcal")), dp = r1(sum(dl, "p")), dc = r1(sum(dl, "c")), df = r1(sum(dl, "f")), dw = num(water[dt] || 0);
+    gK += dk; gP += dp; gC += dc; gF += df; gW += dw;
+    const rem = goal - dk, st = dk <= goal ? "On Track" : "Over Goal";
+    const s = idx % 2 ? "alt" : "cell", sn = idx % 2 ? "altN" : "num";
+    return xRow([
+      xCell(dt, "String", s), xCell(dl.length, "Number", sn), xCell(dk, "Number", sn), xCell(goal, "Number", sn),
+      xCell(rem, "Number", sn), xCell(dp, "Number", sn), xCell(dc, "Number", sn), xCell(df, "Number", sn),
+      xCell(dw, "Number", sn), xCell(st, "String", dk <= goal ? "ok" : "warn")
+    ]);
+  });
+
+  const mealRows = inRange.map((e, idx) => {
+    const t = e.at ? new Date(e.at).toTimeString().slice(0, 5) : "";
+    const s = idx % 2 ? "alt" : "cell", sn = idx % 2 ? "altN" : "num";
+    gG += num(e.g);
+    const fname = e.name.replace(/\b\w/g, c => c.toUpperCase());
+    return xRow([
+      xCell(e.date, "String", s), xCell(t, "String", s), xCell(e.meal, "String", s), xCell(fname, "String", s),
+      xCell(r1(e.g), "Number", sn), xCell(Math.round(e.kcal), "Number", sn),
+      xCell(r1(e.p), "Number", sn), xCell(r1(e.c), "Number", sn), xCell(r1(e.f), "Number", sn)
+    ]);
+  });
+
+  const xls = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="title"><Font ss:Bold="1" ss:Size="14" ss:Color="#1B7F4B"/></Style>
+  <Style ss:ID="sub"><Font ss:Size="10" ss:Color="#666666"/></Style>
+  <Style ss:ID="hdr"><Font ss:Bold="1" ss:Size="10" ss:Color="#FFFFFF"/><Interior ss:Color="#1B7F4B" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#145E37"/></Borders></Style>
+  <Style ss:ID="cell"><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
+  <Style ss:ID="num"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
+  <Style ss:ID="alt"><Interior ss:Color="#F7F4EC" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
+  <Style ss:ID="altN"><Interior ss:Color="#F7F4EC" ss:Pattern="Solid"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
+  <Style ss:ID="tot"><Font ss:Bold="1"/><Interior ss:Color="#E8F3EC" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B7F4B"/></Borders></Style>
+  <Style ss:ID="totN"><Font ss:Bold="1"/><Interior ss:Color="#E8F3EC" ss:Pattern="Solid"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B7F4B"/></Borders></Style>
+  <Style ss:ID="ok"><Font ss:Bold="1" ss:Color="#1B7F4B"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
+  <Style ss:ID="warn"><Font ss:Bold="1" ss:Color="#D93829"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
+ </Styles>
+ <Worksheet ss:Name="Daily Summary">
+  <Table>
+   <Column ss:Width="90"/><Column ss:Width="85"/><Column ss:Width="95"/><Column ss:Width="90"/><Column ss:Width="105"/><Column ss:Width="80"/><Column ss:Width="80"/><Column ss:Width="75"/><Column ss:Width="85"/><Column ss:Width="85"/>
+   ${xRow([xCell("Plate — Nutrition & Water Summary", "String", "title")], 26)}
+   ${xRow([xCell("Range: " + from + " to " + to + "  |  Daily Goal: " + goal + " kcal", "String", "sub")], 18)}
+   ${xRow([xCell("", "String", "sub")], 8)}
+   ${xRow(["Date", "Items", "Calories (kcal)", "Goal (kcal)", "Remaining / Over", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)", "Status"].map(h => xCell(h, "String", "hdr")), 26)}
+   ${sumRows.join("")}
+   ${xRow([
+     xCell("RANGE TOTAL", "String", "tot"), xCell(inRange.length, "Number", "totN"), xCell(Math.round(gK), "Number", "totN"),
+     xCell(goal * allDates.length, "Number", "totN"), xCell(goal * allDates.length - Math.round(gK), "Number", "totN"),
+     xCell(r1(gP), "Number", "totN"), xCell(r1(gC), "Number", "totN"), xCell(r1(gF), "Number", "totN"),
+     xCell(Math.round(gW), "Number", "totN"), xCell(allDates.length + " days", "String", "tot")
+   ], 24)}
+  </Table>
+ </Worksheet>
+ <Worksheet ss:Name="Meal Log">
+  <Table>
+   <Column ss:Width="90"/><Column ss:Width="65"/><Column ss:Width="90"/><Column ss:Width="190"/><Column ss:Width="85"/><Column ss:Width="100"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="80"/>
+   ${xRow([xCell("Plate — Detailed Meal Log", "String", "title")], 26)}
+   ${xRow([xCell("Range: " + from + " to " + to, "String", "sub")], 18)}
+   ${xRow([xCell("", "String", "sub")], 8)}
+   ${xRow(["Date", "Time", "Meal", "Food", "Grams (g)", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"].map(h => xCell(h, "String", "hdr")), 26)}
+   ${mealRows.join("")}
+   ${xRow([
+     xCell("TOTAL", "String", "tot"), xCell("", "String", "tot"), xCell(inRange.length + " items", "String", "tot"), xCell("", "String", "tot"),
+     xCell(r1(gG), "Number", "totN"), xCell(Math.round(gK), "Number", "totN"),
+     xCell(r1(gP), "Number", "totN"), xCell(r1(gC), "Number", "totN"), xCell(r1(gF), "Number", "totN")
+   ], 24)}
+  </Table>
+ </Worksheet>
+</Workbook>`;
+
+  downloadBlob("plate-report-" + from + "-to-" + to + ".xls", "application/vnd.ms-excel;charset=utf-8", xls);
+  say("Formatted Excel report exported.");
+};
+
+$("rawCsv").onclick = () => {
+  const { from, to, inRange, allDates } = getExportRange();
+  if (!allDates.length) { say("Nothing logged in that date range."); return }
   const rows = [["Date", "Time", "Meal", "Food", "Grams", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"]];
   inRange.forEach(e => {
     const t = e.at ? new Date(e.at).toTimeString().slice(0, 5) : "";
     rows.push([e.date, t, e.meal, e.name, r1(e.g), Math.round(e.kcal), r1(e.p), r1(e.c), r1(e.f)]);
   });
-
-  rows.push([]);
-  rows.push(["DAILY SUMMARY", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)"]);
-  const allDates = Array.from(new Set([...inRange.map(e => e.date), ...waterDates])).sort();
-  let gK = 0, gP = 0, gC = 0, gF = 0, gW = 0;
-  allDates.forEach(dt => {
-    const dl = inRange.filter(e => e.date === dt);
-    const dk = Math.round(sum(dl, "kcal")), dp = r1(sum(dl, "p")), dc = r1(sum(dl, "c")), df = r1(sum(dl, "f")), dw = num(water[dt] || 0);
-    gK += dk; gP += dp; gC += dc; gF += df; gW += dw;
-    rows.push([dt, dk, dp, dc, df, dw]);
-  });
-  rows.push(["RANGE TOTAL", Math.round(gK), r1(gP), r1(gC), r1(gF), Math.round(gW)]);
-
-  downloadBlob("plate-export-" + from + "-to-" + to + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
-  say("Excel CSV exported.");
+  downloadBlob("plate-log-" + from + "-to-" + to + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
+  say("Raw CSV exported.");
 };
 $("dljson").onclick = () => {
   downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water }));
