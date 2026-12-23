@@ -665,11 +665,21 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 updateSyncUI(); render(); init();
 
 /* ---------- intro splash (16:9 video + audio + floating foods) ---------- */
-let introVidOn = load("pl.introVideo", true), introSndOn = load("pl.introSound", true);
+let introVidOn = load("pl.introVideo", true), introSndOn = load("pl.introSound", true), introVol = load("pl.introVolume", 100);
 $("optIntroVid").checked = introVidOn;
 $("optIntroSnd").checked = introSndOn;
+$("optIntroVol").value = introVol;
+$("volDisp").textContent = introVol + "%";
+$("settingsBtn").onclick = () => { $("settingsCard").hidden = !$("settingsCard").hidden };
+$("closeSettings").onclick = () => { $("settingsCard").hidden = true };
 $("optIntroVid").onchange = () => { introVidOn = $("optIntroVid").checked; store("pl.introVideo", introVidOn) };
 $("optIntroSnd").onchange = () => { introSndOn = $("optIntroSnd").checked; store("pl.introSound", introSndOn) };
+$("optIntroVol").oninput = () => {
+  introVol = Math.max(0, Math.min(100, Number($("optIntroVol").value) || 0));
+  $("volDisp").textContent = introVol + "%";
+  $("introVid").volume = introVol / 100;
+  store("pl.introVolume", introVol);
+};
 
 function buildFloatingFoods() {
   const ov = $("introOverlay");
@@ -709,9 +719,10 @@ function closeIntro() {
 }
 
 async function playIntro(force) {
-  const useV = force ? true : introVidOn, useS = force ? introSndOn : introSndOn;
+  const useV = force ? true : introVidOn, useS = introSndOn && introVol > 0;
   if (!useV && !useS) return;
-  const ov = $("introOverlay"), v = $("introVid"), mb = $("introMuteBtn");
+  const ov = $("introOverlay"), v = $("introVid");
+  v.volume = introVol / 100;
   if (!useV && useS) {
     v.muted = false; v.currentTime = 0;
     v.play().catch(() => {});
@@ -719,17 +730,15 @@ async function playIntro(force) {
   }
   buildFloatingFoods();
   ov.hidden = false; ov.classList.remove("fade");
-  v.currentTime = 0; v.muted = !useS; mb.hidden = true;
+  v.currentTime = 0; v.muted = !useS;
   try {
     await v.play();
   } catch (e) {
     v.muted = true;
-    mb.hidden = !useS;
     v.play().catch(() => {});
   }
 }
 
-$("introMuteBtn").onclick = () => { $("introVid").muted = false; $("introMuteBtn").hidden = true };
 $("introSkipBtn").onclick = closeIntro;
 $("introVid").onended = closeIntro;
 $("replayIntro").onclick = () => playIntro(true);
