@@ -226,14 +226,30 @@ function pick(name, from, btn) {
   $("teach").parentElement.hidden = !cur.emb || from === "yours";
   const lw = lastWeights[keyName];
   $("grams").value = lw ? lw : "";
-  const presets = [lw ? { l: "Last " + lw + "g", v: lw } : null, 50, 100, 150, 200, 250].filter(Boolean);
+  if (f.pc > 0) {
+    $("pieceBox").hidden = false;
+    $("pieces").value = lw ? r1(lw / f.pc) : "";
+    $("foodSource").textContent += " · 1 pc ≈ " + f.pc + "g";
+  } else {
+    $("pieceBox").hidden = true;
+    $("pieces").value = "";
+  }
+  const pcChips = f.pc > 0 ? [1, 2, 3, 4].map(n => ({ l: n + (n === 1 ? " pc" : " pcs"), v: Math.round(n * f.pc), p: n })) : [];
+  const presets = [lw ? { l: "Last " + lw + "g", v: lw } : null, ...pcChips, 50, 100, 150, 200, 250].filter(Boolean);
   const seenW = new Set();
   $("weightChips").replaceChildren(...presets.map(p => {
     const val = typeof p === "object" ? p.v : p, lbl = typeof p === "object" ? p.l : p + "g";
-    if (seenW.has(val)) return null; seenW.add(val);
-    const b = el("button", lbl, "chip"); b.type = "button"; b.onclick = () => { $("grams").value = val; calc() }; return b;
+    if (seenW.has(val) && !(typeof p === "object" && p.p)) return null; seenW.add(val);
+    const b = el("button", lbl, "chip"); b.type = "button";
+    b.onclick = () => {
+      $("grams").value = val;
+      if (f.pc > 0) $("pieces").value = (typeof p === "object" && p.p) ? p.p : r1(val / f.pc);
+      calc();
+    };
+    return b;
   }).filter(Boolean));
-  $("grams").focus(); calc();
+  if (f.pc > 0 && !lw) $("pieces").focus(); else $("grams").focus();
+  calc();
 }
 $("search").oninput = renderSearch;
 $("search").onkeydown = e => { if (e.key === "Enter") { const hits = findFoods(norm($("search").value)); if (hits.length) { e.preventDefault(); pick(hits[0], "search", null); $("search").value = ""; renderSearch() } } };
@@ -244,7 +260,16 @@ function calc() {
   $("saveNext").disabled = !(f && g > 0);
   $("result").textContent = f && g > 0 ? Math.round(f.k * g / 100) + " kcal · P " + Math.round(f.p * g / 100) + " g · C " + Math.round(f.c * g / 100) + " g · F " + Math.round(f.f * g / 100) + " g" : (f ? f.k + " kcal per 100 g. Enter the grams." : "");
 }
-$("grams").oninput = calc;
+$("grams").oninput = () => {
+  const f = cur && cur.picked && allFoods()[cur.picked];
+  if (f && f.pc > 0) { const g = num($("grams").value); $("pieces").value = g > 0 ? r1(g / f.pc) : ""; }
+  calc();
+};
+$("pieces").oninput = () => {
+  const f = cur && cur.picked && allFoods()[cur.picked];
+  if (f && f.pc > 0) { const p = num($("pieces").value); $("grams").value = p > 0 ? Math.round(p * f.pc) : ""; }
+  calc();
+};
 
 function saveEntry(keepLogging) {
   const f = allFoods()[cur.picked], g = num($("grams").value); if (!f || !g) return;
