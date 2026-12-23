@@ -93,13 +93,18 @@ const ALIASES = {
   milk: ["milk (whole)", "milk (toned)", "milk (skim)"],
   doodh: ["milk (whole)", "milk (toned)", "milk (skim)"],
   fruit: ["banana", "apple", "mango", "papaya", "guava", "watermelon", "pomegranate", "orange", "grapes"],
-  dryfruit: ["almonds", "walnuts", "cashews", "raisins", "dates (khajoor)"],
-  badam: ["almonds"], kaju: ["cashews"], akhrot: ["walnuts"], khajoor: ["dates (khajoor)"],
+  dryfruit: ["almonds", "walnuts", "cashews", "pistachios", "raisins", "dates (khajoor)", "dried figs (anjeer)", "dried apricots", "prunes (dried plums)", "dried cranberries", "makhana (fox nuts, roasted)"],
+  nuts: ["almonds", "walnuts", "cashews", "pistachios", "hazelnuts", "brazil nuts", "macadamia nuts", "pecans", "pine nuts", "peanuts (roasted)"],
+  seeds: ["pumpkin seeds", "chia seeds", "flax seeds", "sunflower seeds", "sesame seeds (til)", "watermelon seeds"],
+  badam: ["almonds", "almond butter"], kaju: ["cashews"], akhrot: ["walnuts"], khajoor: ["dates (khajoor)"],
+  anjeer: ["dried figs (anjeer)"], pista: ["pistachios"], til: ["sesame seeds (til)"], alsi: ["flax seeds"],
+  makhana: ["makhana (fox nuts, roasted)"],
   gud: ["jaggery (gud)"], aloo: ["potato (boiled)", "aloo gobi", "aloo methi", "aloo mutter"],
-  nariyal: ["coconut water"],
+  nariyal: ["coconut water", "coconut oil"],
+  oil: ["olive oil", "coconut oil", "ghee"],
   dosa: ["masala dosa", "neer dosa", "rava dosa", "set dosa"],
   lassi: ["lassi (sweet)", "chaas", "buttermilk (plain)"],
-  protein: ["whey protein (powder)", "chicken breast (cooked)", "soya chunks (boiled)", "egg (boiled)", "paneer (raw)"]
+  protein: ["whey protein (powder)", "casein protein (powder)", "egg whites (boiled)", "chicken breast (cooked)", "soya chunks (boiled)", "greek yogurt (plain)", "egg (boiled)", "paneer (raw)"]
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
