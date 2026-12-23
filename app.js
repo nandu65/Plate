@@ -108,7 +108,7 @@ const ALIASES = {
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
-let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), pendingSync = load("pl.pending", false);
+let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), pendingSync = load("pl.pending", false);
 let offset = 0, cur = null, progDays = 7, progMetric = "kcal";
 
 const THUMB_RULES = [
@@ -134,7 +134,21 @@ function foodThumb(name) {
 
 /* ---------- foods & search ---------- */
 function allFoods() { return Object.assign({}, foods.extra || {}, foods.model || {}, custom) }
-function fillList() { renderSearch(); renderCustom(); renderCombos() }
+function fillList() { renderSearch(); renderCustom(); renderCombos(); renderRecent() }
+function renderRecent() {
+  const counts = {};
+  logs.forEach(e => { counts[e.name] = (counts[e.name] || 0) + 1; });
+  const all = allFoods();
+  const top = Object.entries(counts).filter(([n]) => all[n]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n]) => n);
+  $("recentRow").hidden = !top.length;
+  $("recentChips").replaceChildren(...top.map(n => {
+    const b = el("button", null, "chip"), th = foodThumb(n);
+    if (th) { const im = el("img", null, "chip-thumb"); im.src = th; im.alt = ""; b.append(im) }
+    b.append(document.createTextNode(n));
+    b.type = "button"; b.onclick = () => pick(n, "search", null);
+    return b;
+  }));
+}
 function findFoods(q) {
   const all = allFoods(), names = Object.keys(all).sort();
   if (!q) return [];
@@ -296,7 +310,14 @@ $("photo").onchange = async e => {
   try { await img.decode() } catch (err) { say("That photo could not be read. Try a JPEG or PNG."); return }
   $("preview").src = url; $("previewWrap").hidden = false; $("resetLogCard").hidden = false;
   const scaleG = readScaleGrams(img);
-  cur = { emb: null, picked: null, from: null, scaleGrams: scaleG };
+  let cropDataUrl = null, top1Guess = null;
+  try {
+    const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+    const cc = document.createElement("canvas"); cc.width = cc.height = 224;
+    cc.getContext("2d").drawImage(img, ((img.naturalWidth || img.width) - side) / 2, ((img.naturalHeight || img.height) - side) / 2, side, side, 0, 0, 224, 224);
+    cropDataUrl = cc.toDataURL("image/jpeg", 0.8);
+  } catch (err) {}
+  cur = { emb: null, picked: null, from: null, scaleGrams: scaleG, cropDataUrl, top1Guess: null };
   if (!ready) { say(scaleG ? ("Scale read: " + scaleG + " g. Search the food below.") : "Photo recognition is not available. Search the food by name below."); showGuesses([]); return }
   say("Looking…");
   try {
@@ -304,6 +325,7 @@ $("photo").onchange = async e => {
     const logits = Array.from(out.logits.data), p = softmax(logits);
     cur.emb = Array.from(out.embedding.data);
     const top = p.map((v, i) => [labels[i], v]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => ({ name: norm(n), note: Math.round(v * 100) + "%" }));
+    cur.top1Guess = top[0] ? top[0].name : null;
     const mine = {}; taught.forEach(t => { const s = cosine(cur.emb, t.emb); if (s >= SIM && (!mine[t.name] || s > mine[t.name])) mine[t.name] = s });
     const yours = Object.entries(mine).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => ({ name: n, note: "yours" }));
     const list = yours.concat(top.filter(t => !yours.some(y => y.name === t.name)));
@@ -333,6 +355,8 @@ function pick(name, from, btn) {
   const srcTag = custom[keyName] ? "Custom food" : ((f.cat ? f.cat + " · " : "") + (f.src || "IFCT / USDA") + (f.ver === "verified" ? " ✓" : " (est.)"));
   $("foodSource").textContent = srcTag;
   $("teach").parentElement.hidden = !cur.emb || from === "yours";
+  $("flagBtn").hidden = !(cur && cur.cropDataUrl);
+  renderTareChips();
   const splitParts = SPLIT_DISHES[keyName];
   if (splitParts) {
     $("splitBtn").hidden = false;
@@ -384,7 +408,8 @@ function calc() {
   const f = cur && cur.picked && allFoods()[cur.picked], g = num($("grams").value);
   $("save").disabled = !(f && g > 0);
   $("saveNext").disabled = !(f && g > 0);
-  $("result").textContent = f && g > 0 ? Math.round(f.k * g / 100) + " kcal · P " + r1(f.p * g / 100) + " g · C " + r1(f.c * g / 100) + " g · F " + r1(f.f * g / 100) + " g" : (f ? f.k + " kcal per 100 g. Enter grams" + (f.pc > 0 ? " or pieces." : ".") : "");
+  const fbTxt = (f && f.fb) ? (" · Fb " + r1(f.fb * g / 100) + " g") : "";
+  $("result").textContent = f && g > 0 ? Math.round(f.k * g / 100) + " kcal · P " + r1(f.p * g / 100) + " g · C " + r1(f.c * g / 100) + " g · F " + r1(f.f * g / 100) + " g" + fbTxt : (f ? f.k + " kcal per 100 g. Enter grams" + (f.pc > 0 ? " or pieces." : ".") : "");
 }
 $("grams").oninput = () => {
   const f = cur && cur.picked && allFoods()[cur.picked];
@@ -399,14 +424,24 @@ $("pieces").oninput = () => {
 
 function saveEntry(keepLogging) {
   const f = allFoods()[cur.picked], g = num($("grams").value); if (!f || !g) return;
-  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, name: cur.picked, g, kcal: f.k * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100 };
+  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, name: cur.picked, g, kcal: f.k * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100, fb: (f.fb || 0) * g / 100 };
   logs.push(e); if (!store("pl.log", logs)) { logs.pop(); return }
   lastWeights[cur.picked] = g; store("pl.weights", lastWeights);
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
   cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("previewWrap").hidden = true; $("resetLogCard").hidden = true; $("photo").value = ""; $("grams").value = ""; $("pieces").value = "";
-  say(keepLogging ? "Saved! Search or snap your next item." : "Saved."); render();
+  say(keepLogging ? "Saved! Search or snap your next item." : "Saved."); render(); renderRecent();
   if (keepLogging) { $("search").focus(); } else { showTab("home"); }
 }
+$("flagBtn").onclick = async () => {
+  if (!cur || !cur.cropDataUrl || !cur.picked) return;
+  try {
+    const existing = (await mediaOp("readonly", s => s.get("flags"))) || [];
+    existing.push({ at: new Date().toISOString(), guessed: cur.top1Guess || "unknown", label: cur.picked, img: cur.cropDataUrl });
+    await mediaOp("readwrite", s => s.put(existing.slice(-100), "flags"));
+    $("flagBtn").hidden = true;
+    say("Flagged! Saved photo as '" + cur.picked + "' for retraining.");
+  } catch (e) { say("Could not save flagged photo."); }
+};
 $("clearPhotoBtn").onclick = () => {
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
   $("previewWrap").hidden = true; $("guesses").hidden = true; $("photo").value = "";
@@ -441,9 +476,10 @@ function render() {
   const targets = {
     p: macroGoals.p > 0 ? macroGoals.p : Math.round(goal * 0.25 / 4),
     c: macroGoals.c > 0 ? macroGoals.c : Math.round(goal * 0.50 / 4),
-    f: macroGoals.f > 0 ? macroGoals.f : Math.round(goal * 0.25 / 9)
+    f: macroGoals.f > 0 ? macroGoals.f : Math.round(goal * 0.25 / 9),
+    fb: 30
   };
-  [["mp", "barp", "gp", "p"], ["mc", "barc", "gc", "c"], ["mf", "barf", "gf", "f"]].forEach(([valId, barId, goalId, m]) => {
+  [["mp", "barp", "gp", "p"], ["mc", "barc", "gc", "c"], ["mf", "barf", "gf", "f"], ["mfb", "barfb", "gfb", "fb"]].forEach(([valId, barId, goalId, m]) => {
     const v = Math.round(sum(list, m)), tg = targets[m];
     $(valId).textContent = v + "g";
     $(goalId).textContent = "/ " + tg + "g";
@@ -568,7 +604,7 @@ function renderProgress() {
   }
 
   const series = dates.map(dt => {
-    const dayLogs = logs.filter(e => e.date === dt);
+    const dayLogs = logs.filter(e => e.date === dt), tr = track[dt] || {};
     return {
       dt,
       kcal: Math.round(sum(dayLogs, "kcal")),
@@ -576,6 +612,8 @@ function renderProgress() {
       c: r1(sum(dayLogs, "c")),
       f: r1(sum(dayLogs, "f")),
       w: num(water[dt] || 0),
+      wt: num(tr.wt || 0),
+      steps: Math.round(num(tr.steps || 0)),
       count: dayLogs.length
     };
   });
@@ -607,7 +645,7 @@ function renderProgress() {
 
   const vals = series.map(d => d[progMetric]);
   const maxVal = Math.max(progMetric === "kcal" ? goal : 10, ...vals, 1);
-  const colorMap = { kcal: "var(--accent)", p: "var(--prot)", c: "var(--carb)", f: "var(--fat)", w: "var(--fat)" };
+  const colorMap = { kcal: "var(--accent)", p: "var(--prot)", c: "var(--carb)", f: "var(--fat)", w: "var(--fat)", wt: "var(--accent2)", steps: "var(--prot)" };
   const col = colorMap[progMetric] || "var(--accent)";
   const W = 360, H = 140, padB = 22, padT = 14, chartH = H - padB - padT;
   const barW = Math.max(6, Math.min(28, (W - 20) / Math.max(1, series.length) - 4));
@@ -716,14 +754,14 @@ function renderCustom() {
   }) : [el("p", "No custom foods added yet.", "mute")]));
 }
 $("resetCustomForm").onclick = () => {
-  $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = "";
+  $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = ""; $("cfb").value = "";
 };
 $("cadd").onclick = () => {
   const n = norm($("cname").value), kRaw = $("ckcal").value.trim();
   if (!n || kRaw === "") { say("Enter a food name and kcal per 100 g."); return }
-  custom[n] = { k: num(kRaw), p: num($("cp").value), c: num($("cc").value), f: num($("cf").value) };
+  custom[n] = { k: num(kRaw), p: num($("cp").value), c: num($("cc").value), f: num($("cf").value), fb: num($("cfb").value) };
   store("pl.custom", custom); fillList();
-  $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = "";
+  $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = ""; $("cfb").value = "";
   say(n + " added with macros. Search it by name.");
 };
 function downloadBlob(name, type, text) {
@@ -839,8 +877,16 @@ $("rawCsv").onclick = () => {
   downloadBlob("plate-log-" + from + "-to-" + to + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
   say("Raw CSV exported.");
 };
+$("exportFlags").onclick = async () => {
+  try {
+    const flags = (await mediaOp("readonly", s => s.get("flags"))) || [];
+    if (!flags.length) { say("No flagged photos saved yet."); return }
+    downloadBlob("bokkalo-flagged-photos-" + key(new Date()) + ".json", "application/json", JSON.stringify(flags));
+    say("Exported " + flags.length + " flagged photos.");
+  } catch (e) { say("Could not export flagged photos."); }
+};
 $("dljson").onclick = () => {
-  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track }));
+  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track, tares, reminders }));
   say("Backup file downloaded.");
 };
 function restoreData(t) {
@@ -848,9 +894,11 @@ function restoreData(t) {
   logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; macroGoals = d.macroGoals || macroGoals;
   taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
   combos = Array.isArray(d.combos) ? d.combos : combos; water = d.water || water; track = d.track || track;
+  tares = Array.isArray(d.tares) ? d.tares : tares; reminders = Array.isArray(d.reminders) ? d.reminders : reminders;
   store("pl.log", logs); store("pl.goal", goal); store("pl.macros", macroGoals);
   store("pl.taught", taught); store("pl.custom", custom); store("pl.combos", combos); store("pl.water", water); store("pl.track", track);
-  fillList(); render(); say("Backup restored.");
+  store("pl.tares", tares); store("pl.reminders", reminders);
+  fillList(); render(); renderTares(); renderReminders(); say("Backup restored.");
 }
 $("uljson").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -1014,3 +1062,99 @@ async function playIntro(force) {
 $("introVid").onended = closeIntro;
 $("replayIntro").onclick = () => playIntro(true);
 playIntro(false);
+
+/* ---------- plate / bowl tare weights ---------- */
+function renderTareChips() {
+  $("tareChips").hidden = !tares.length;
+  $("tareChips").replaceChildren(...tares.map(t => {
+    const b = el("button", "-" + t.g + "g " + t.name, "chip"); b.type = "button";
+    b.onclick = () => {
+      const g = Math.max(1, num($("grams").value) - t.g);
+      $("grams").value = Math.round(g);
+      const f = cur && cur.picked && allFoods()[cur.picked];
+      if (f && f.pc > 0) $("pieces").value = r1(g / f.pc);
+      calc();
+    };
+    return b;
+  }));
+}
+function renderTares() {
+  $("tareList").replaceChildren(...tares.map((t, i) => {
+    const b = el("button", t.name + " (" + t.g + "g) ×", "chip"); b.type = "button";
+    b.onclick = () => { tares.splice(i, 1); store("pl.tares", tares); renderTares(); renderTareChips(); };
+    return b;
+  }));
+}
+$("tareAdd").onclick = () => {
+  const n = $("tareName").value.trim(), g = Math.round(num($("tareGrams").value));
+  if (!n || !g) return;
+  tares.push({ name: n, g }); store("pl.tares", tares);
+  $("tareName").value = ""; $("tareGrams").value = "";
+  renderTares(); renderTareChips();
+};
+renderTares();
+
+/* ---------- water & meal reminders ---------- */
+let pendingRemAudio = null;
+$("remAudio").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  pendingRemAudio = f;
+  $("remAudStatus").hidden = false; $("remAudStatus").textContent = "Audio ready: " + f.name;
+};
+function syncAlarmToAndroid(rem, audBlob) {
+  if (!window.AndroidBridge || !AndroidBridge.scheduleReminder) return;
+  const [hh, mm] = rem.time.split(":").map(Number);
+  if (audBlob) {
+    const rd = new FileReader();
+    rd.onloadend = () => {
+      const res = rd.result || "", idx = res.indexOf(",");
+      AndroidBridge.scheduleReminder(rem.id, hh, mm, rem.msg, idx >= 0 ? res.slice(idx + 1) : "");
+    };
+    rd.readAsDataURL(audBlob);
+  } else {
+    AndroidBridge.scheduleReminder(rem.id, hh, mm, rem.msg, "");
+  }
+}
+function renderReminders() {
+  $("remList").replaceChildren(...reminders.map((r, idx) => {
+    const row = el("div", null, "row"); row.style.justifyContent = "space-between";
+    row.append(el("span", r.time + " · " + r.msg + (r.hasAudio ? " 🔊" : ""), "mute"));
+    const rm = el("button", "Remove", "pill-btn"); rm.type = "button";
+    rm.onclick = async () => {
+      if (window.AndroidBridge && AndroidBridge.cancelReminder) AndroidBridge.cancelReminder(r.id);
+      if (r.hasAudio) mediaOp("readwrite", s => s.delete("rem_" + r.id)).catch(() => {});
+      reminders.splice(idx, 1); store("pl.reminders", reminders); renderReminders();
+    };
+    row.append(rm); return row;
+  }));
+}
+$("remAdd").onclick = async () => {
+  const time = $("remTime").value, msg = $("remMsg").value.trim() || "Time to log your meal / water!";
+  if (!time) return;
+  const id = Math.floor(Date.now() % 1000000), aud = pendingRemAudio;
+  const rem = { id, time, msg, hasAudio: !!aud };
+  if (aud) await mediaOp("readwrite", s => s.put(aud, "rem_" + id)).catch(() => {});
+  reminders.push(rem); store("pl.reminders", reminders);
+  syncAlarmToAndroid(rem, aud);
+  pendingRemAudio = null; $("remAudio").value = ""; $("remMsg").value = ""; $("remAudStatus").hidden = true;
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+  renderReminders();
+};
+let lastRemMin = "";
+setInterval(async () => {
+  const now = new Date(), hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  if (hm === lastRemMin) return;
+  lastRemMin = hm;
+  for (const r of reminders) {
+    if (r.time === hm) {
+      if ("Notification" in window && Notification.permission === "granted") new Notification("Bokkalo Diet", { body: r.msg });
+      if (r.hasAudio) {
+        try {
+          const b = await mediaOp("readonly", s => s.get("rem_" + r.id));
+          if (b) { const u = URL.createObjectURL(b), a = new Audio(u); a.play().catch(() => {}); a.onended = () => URL.revokeObjectURL(u); }
+        } catch (e) {}
+      }
+    }
+  }
+}, 20000);
+renderReminders();

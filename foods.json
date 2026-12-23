@@ -9,7 +9,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "Recipe (IFCT/USDA)",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 2.8
 },
 "aloo methi": {
 "k": 110,
@@ -112,7 +113,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "Recipe (IFCT/USDA)",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 3.2
 },
 "biryani": {
 "k": 170,
@@ -174,7 +176,8 @@
 "wheat roti"
 ],
 "src": "Recipe (IFCT/USDA)",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 9.5
 },
 "chicken pizza": {
 "k": 260,
@@ -411,7 +414,8 @@
 "idly"
 ],
 "src": "Recipe (IFCT/USDA)",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 1.5
 },
 "jalebi": {
 "k": 390,
@@ -497,7 +501,8 @@
 "masala dosai"
 ],
 "src": "Recipe (IFCT/USDA)",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 2.4
 },
 "masala papad": {
 "k": 280,
@@ -953,7 +958,8 @@
 "tadka dal"
 ],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 4.5
 },
 "white rice (cooked)": {
 "k": 130,
@@ -971,7 +977,8 @@
 "cooked rice"
 ],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 0.4
 },
 "brown rice (cooked)": {
 "k": 112,
@@ -985,7 +992,8 @@
 "brown annam"
 ],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 1.8
 },
 "plain paratha": {
 "k": 320,
@@ -1010,7 +1018,8 @@
 "sambhar"
 ],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 2.5
 },
 "upma": {
 "k": 150,
@@ -1143,7 +1152,8 @@
 "vazhaipazham"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 2.6
 },
 "apple": {
 "k": 52,
@@ -1158,7 +1168,8 @@
 "sೇbu"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 2.4
 },
 "milk (whole)": {
 "k": 60,
@@ -1196,7 +1207,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 8.4
 },
 "oats (cooked)": {
 "k": 70,
@@ -1207,7 +1219,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 1.7
 },
 "bread (white)": {
 "k": 265,
@@ -1219,7 +1232,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 2.7
 },
 "ghee": {
 "k": 900,
@@ -1260,7 +1274,8 @@
 "tuvaram paruppu"
 ],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 5.0
 },
 "moong dal (cooked)": {
 "k": 98,
@@ -1275,7 +1290,8 @@
 "pasi paruppu"
 ],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 4.2
 },
 "masoor dal (cooked)": {
 "k": 102,
@@ -1286,7 +1302,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 4.8
 },
 "chana dal (cooked)": {
 "k": 125,
@@ -1297,7 +1314,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 5.5
 },
 "rajma (cooked)": {
 "k": 127,
@@ -1308,7 +1326,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 6.4
 },
 "chole (cooked)": {
 "k": 164,
@@ -1319,7 +1338,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 7.6
 },
 "jeera rice (cooked)": {
 "k": 160,
@@ -1330,7 +1350,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 0.6
 },
 "phulka (no ghee)": {
 "k": 265,
@@ -1345,7 +1366,8 @@
 "phulka"
 ],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 9.5
 },
 "roti (with ghee)": {
 "k": 315,
@@ -1357,7 +1379,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 9.0
 },
 "jowar bhakri": {
 "k": 250,
@@ -1369,7 +1392,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 9.0
 },
 "bajra bhakri": {
 "k": 260,
@@ -1381,7 +1405,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 11.0
 },
 "ragi mudde": {
 "k": 120,
@@ -1393,7 +1418,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 3.6
 },
 "tea (with milk & sugar)": {
 "k": 42,
@@ -1564,7 +1590,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 4.0
 },
 "mixed veg sabzi": {
 "k": 85,
@@ -1575,7 +1602,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 3.0
 },
 "cabbage sabzi": {
 "k": 70,
@@ -1586,7 +1614,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 2.5
 },
 "lauki sabzi": {
 "k": 55,
@@ -1597,7 +1626,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 1.8
 },
 "palak sabzi (spinach)": {
 "k": 65,
@@ -1608,7 +1638,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 2.6
 },
 "potato (boiled)": {
 "k": 87,
@@ -1644,7 +1675,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 1.6
 },
 "papaya": {
 "k": 43,
@@ -1655,7 +1687,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 1.7
 },
 "guava": {
 "k": 68,
@@ -1667,7 +1700,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 5.4
 },
 "watermelon": {
 "k": 30,
@@ -1678,7 +1712,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 0.4
 },
 "pomegranate": {
 "k": 83,
@@ -1689,7 +1724,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 4.0
 },
 "orange": {
 "k": 47,
@@ -1701,7 +1737,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 2.4
 },
 "grapes": {
 "k": 69,
@@ -1712,7 +1749,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 0.9
 },
 "dates (khajoor)": {
 "k": 277,
@@ -1724,7 +1762,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 6.7
 },
 "almonds": {
 "k": 579,
@@ -1736,7 +1775,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 12.5
 },
 "walnuts": {
 "k": 654,
@@ -1748,7 +1788,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 6.7
 },
 "cashews": {
 "k": 553,
@@ -1760,7 +1801,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 3.3
 },
 "raisins": {
 "k": 299,
@@ -1771,7 +1813,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 3.7
 },
 "chia seeds": {
 "k": 486,
@@ -1782,7 +1825,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 34.4
 },
 "peanut butter": {
 "k": 588,
@@ -1793,7 +1837,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 6.0
 },
 "whey protein (powder)": {
 "k": 390,
@@ -1816,7 +1861,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 10.6
 },
 "bread (brown / whole wheat)": {
 "k": 247,
@@ -1828,7 +1874,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 6.0
 },
 "butter": {
 "k": 717,
@@ -1877,7 +1924,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 6.0
 },
 "sunflower seeds": {
 "k": 584,
@@ -1888,7 +1936,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 8.6
 },
 "flax seeds": {
 "k": 534,
@@ -1899,7 +1948,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 27.3
 },
 "sesame seeds (til)": {
 "k": 573,
@@ -1933,7 +1983,8 @@
 "state": "raw",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 10.6
 },
 "hazelnuts": {
 "k": 628,
@@ -2004,7 +2055,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 9.8
 },
 "dried apricots": {
 "k": 241,
@@ -2050,7 +2102,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 7.6
 },
 "creatine monohydrate": {
 "k": 0,
@@ -2143,7 +2196,8 @@
 "state": "cooked",
 "aliases": [],
 "src": "IFCT / USDA",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 2.8
 },
 "sweet corn (boiled)": {
 "k": 96,
@@ -2166,7 +2220,8 @@
 "state": "raw",
 "aliases": [],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 6.7
 },
 "white rice (raw)": {
 "k": 365,
@@ -2302,7 +2357,8 @@
 "tandoor roti"
 ],
 "src": "Recipe (IFCT/USDA)",
-"ver": "verified"
+"ver": "verified",
+"fb": 8.5
 },
 "poori (plain)": {
 "k": 345,
@@ -2345,7 +2401,8 @@
 "ragi roti"
 ],
 "src": "Recipe (IFCT/USDA)",
-"ver": "needs_verification"
+"ver": "needs_verification",
+"fb": 6.5
 },
 "thepla": {
 "k": 285,
@@ -2376,7 +2433,8 @@
 "attu"
 ],
 "src": "Recipe (IFCT/USDA)",
-"ver": "verified"
+"ver": "verified",
+"fb": 1.8
 },
 "pesarattu": {
 "k": 155,
@@ -2391,7 +2449,8 @@
 "green gram dosa"
 ],
 "src": "Recipe (IFCT/USDA)",
-"ver": "verified"
+"ver": "verified",
+"fb": 3.8
 },
 "rava idli": {
 "k": 165,
@@ -2517,7 +2576,8 @@
 "tomatoes"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 1.2
 },
 "onion (raw)": {
 "k": 40,
@@ -2551,7 +2611,8 @@
 "vellari"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 0.5
 },
 "carrot (raw)": {
 "k": 41,
@@ -2566,7 +2627,8 @@
 "gajjara"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 2.8
 },
 "broccoli (cooked)": {
 "k": 35,
@@ -2579,7 +2641,8 @@
 "steamed broccoli"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 3.3
 },
 "green peas (boiled)": {
 "k": 84,
@@ -2594,7 +2657,8 @@
 "pachai pattani"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 5.5
 },
 "beetroot (cooked)": {
 "k": 44,
@@ -2607,7 +2671,8 @@
 "chukandar"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 2.0
 },
 "pineapple": {
 "k": 50,
@@ -2721,7 +2786,8 @@
 "kadale kalu"
 ],
 "src": "IFCT 2017",
-"ver": "verified"
+"ver": "verified",
+"fb": 7.6
 },
 "green moong (whole, cooked)": {
 "k": 105,
@@ -2737,7 +2803,8 @@
 "sabut moong"
 ],
 "src": "USDA",
-"ver": "verified"
+"ver": "verified",
+"fb": 7.6
 },
 "salmon (cooked)": {
 "k": 206,

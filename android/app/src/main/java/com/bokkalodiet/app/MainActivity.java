@@ -2,6 +2,8 @@ package com.bokkalodiet.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -38,6 +40,7 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
+import java.util.Calendar;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -234,6 +237,58 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }
+        }
+
+        @JavascriptInterface
+        public void scheduleReminder(int id, int hour, int minute, String msg, String base64Audio) {
+            try {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 103);
+                }
+                String audioPath = "";
+                if (base64Audio != null && !base64Audio.isEmpty()) {
+                    File f = new File(getFilesDir(), "rem_" + id + ".aud");
+                    try (FileOutputStream fos = new FileOutputStream(f)) {
+                        fos.write(Base64.decode(base64Audio, Base64.DEFAULT));
+                    }
+                    audioPath = f.getAbsolutePath();
+                }
+                Calendar cal = Calendar.getInstance();
+                cal.set(Calendar.HOUR_OF_DAY, hour);
+                cal.set(Calendar.MINUTE, minute);
+                cal.set(Calendar.SECOND, 0);
+                if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
+                    cal.add(Calendar.DAY_OF_YEAR, 1);
+                }
+                Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+                intent.putExtra("id", id);
+                intent.putExtra("msg", msg);
+                intent.putExtra("audioPath", audioPath);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, id, intent, flags);
+                AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+                if (am != null) {
+                    if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+                    else am.set(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+                }
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Reminder set for " + String.format(Locale.US, "%02d:%02d", hour, minute), Toast.LENGTH_SHORT).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Reminder failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelReminder(int id) {
+            try {
+                Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+                PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, id, intent, flags);
+                AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+                if (am != null) am.cancel(pi);
+                File f = new File(getFilesDir(), "rem_" + id + ".aud");
+                if (f.exists()) f.delete();
+            } catch (Exception ignored) {}
         }
     }
 

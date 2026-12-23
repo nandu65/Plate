@@ -109,12 +109,12 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .arc-lbl{font-size:11.5px;color:var(--mute);font-weight:600;margin-top:2px;margin-bottom:4px}
 
 /* Macro Bars */
-.macro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding-top:10px;border-top:1px solid var(--line)}
+.macro-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-top:10px;border-top:1px solid var(--line)}
 .macro-item{display:flex;flex-direction:column;gap:6px;text-align:center}
 .macro-item .m-name{font-size:12px;color:var(--mute);font-weight:600}
 .m-track{height:7px;background:var(--line);border-radius:999px;overflow:hidden}
 .m-fill{height:100%;border-radius:999px;width:0%;transition:width .35s ease}
-.m-fill.p{background:var(--prot)}.m-fill.c{background:var(--carb)}.m-fill.f{background:var(--fat)}
+.m-fill.p{background:var(--prot)}.m-fill.c{background:var(--carb)}.m-fill.f{background:var(--fat)}.m-fill.fb{background:var(--accent)}
 .m-val{font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}
 .m-val small{color:var(--mute);font-weight:500}
 
@@ -280,6 +280,28 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <button id="replayIntro" class="pill-btn" type="button">Replay intro</button>
       <button id="resetAllIntro" class="pill-btn" type="button">Reset intro to original</button>
     </div>
+    <div style="border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px">
+      <strong style="font-size:13.5px">Plate / Bowl Tare Weights</strong>
+      <div class="row" style="gap:6px">
+        <input id="tareName" placeholder="Bowl name (e.g. Steel plate)" class="grow" style="padding:7px 9px;font-size:13px">
+        <input id="tareGrams" type="number" min="1" max="2000" placeholder="g" style="width:76px;padding:7px 9px;font-size:13px">
+        <button id="tareAdd" class="pill-btn" type="button">Add</button>
+      </div>
+      <div id="tareList" class="chips"></div>
+    </div>
+    <div style="border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px">
+      <strong style="font-size:13.5px">Water &amp; Meal Reminders</strong>
+      <div class="row" style="gap:6px">
+        <input id="remTime" type="time" value="13:00" style="padding:7px 8px;font-size:13px">
+        <input id="remMsg" placeholder="Reminder message (e.g. Drink water)" class="grow" style="padding:7px 9px;font-size:13px">
+      </div>
+      <div class="row" style="gap:6px">
+        <label class="pick grow" style="font-size:12px;padding:7px 10px">Audio message (optional)<input id="remAudio" type="file" accept="audio/*"></label>
+        <button id="remAdd" class="main" type="button" style="padding:7px 12px;font-size:13px">Add reminder</button>
+      </div>
+      <span id="remAudStatus" class="mute" style="font-size:11.5px" hidden></span>
+      <div id="remList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
   </section>
 
   <!-- HOME TAB -->
@@ -323,6 +345,11 @@ button:disabled{opacity:.45;cursor:default;transform:none}
           <span class="m-name">Fat</span>
           <div class="m-track"><div id="barf" class="m-fill f"></div></div>
           <span class="m-val"><span id="mf">0g</span> <small id="gf">/ 56g</small></span>
+        </div>
+        <div class="macro-item">
+          <span class="m-name">Fiber</span>
+          <div class="m-track"><div id="barfb" class="m-fill fb"></div></div>
+          <span class="m-val"><span id="mfb">0g</span> <small id="gfb">/ 30g</small></span>
         </div>
       </div>
 
@@ -376,6 +403,10 @@ button:disabled{opacity:.45;cursor:default;transform:none}
           <button id="resetLogCard" class="pill-btn" type="button" hidden>Reset</button>
         </div>
       </div>
+      <div id="recentRow" hidden style="display:flex;flex-direction:column;gap:6px">
+        <span class="mute" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Recent</span>
+        <div class="chips" id="recentChips"></div>
+      </div>
       <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"></div>
       <label class="pick cam-btn" style="padding:10px 14px;font-size:14px">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -406,8 +437,12 @@ button:disabled{opacity:.45;cursor:default;transform:none}
           </div>
         </div>
         <div class="chips" id="weightChips"></div>
+        <div class="chips" id="tareChips" hidden></div>
         <p id="result" aria-live="polite"></p>
-        <label class="row mute"><input type="checkbox" id="teach" checked> Remember this photo as this food</label>
+        <div class="row" style="justify-content:space-between">
+          <label class="row mute"><input type="checkbox" id="teach" checked> Remember this photo</label>
+          <button id="flagBtn" class="pill-btn" type="button" hidden>Flag wrong guess</button>
+        </div>
         <div class="row">
           <select id="meal" aria-label="Meal">
             <option>Breakfast</option>
@@ -487,6 +522,8 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <button class="chip" data-metric="c" aria-pressed="false" type="button">Carbs</button>
         <button class="chip" data-metric="f" aria-pressed="false" type="button">Fat</button>
         <button class="chip" data-metric="w" aria-pressed="false" type="button">Water</button>
+        <button class="chip" data-metric="wt" aria-pressed="false" type="button">Weight</button>
+        <button class="chip" data-metric="steps" aria-pressed="false" type="button">Steps</button>
       </div>
       <div id="progChart" style="width:100%;min-height:150px"></div>
       <div id="progTotals" class="kpi-row" style="grid-template-columns:repeat(4,1fr)"></div>
@@ -500,7 +537,8 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <label class="grow mute" style="font-size:12px">To<input id="expTo" type="date" style="width:100%;margin-top:3px;padding:8px"></label>
       </div>
       <div class="row"><button class="main grow" id="csv">Export Excel (.xls)</button></div>
-      <div class="row"><button id="rawCsv" class="ghost grow">Raw CSV</button><button id="dljson" class="grow">Download backup</button><label class="pick grow">Restore file<input id="uljson" type="file" accept=".json,application/json"></label></div>
+      <div class="row"><button id="rawCsv" class="ghost grow">Raw CSV</button><button id="exportFlags" class="ghost grow">Flagged photos</button></div>
+      <div class="row"><button id="dljson" class="grow">Download backup</button><label class="pick grow">Restore file<input id="uljson" type="file" accept=".json,application/json"></label></div>
       <div class="row"><button id="export" class="ghost grow">Copy backup</button><button id="import" class="ghost grow">Restore text</button></div>
     </section>
   </div>
@@ -512,7 +550,8 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <h2>Add your own food</h2>
       <p class="mute">Values are per 100 g. Your custom foods include full macros and appear in search.</p>
       <div class="row"><input id="cname" placeholder="Name (e.g. Home white rice)" class="grow"><input id="ckcal" type="number" min="0" step="any" placeholder="kcal / 100 g" style="width:120px"></div>
-      <div class="row"><input id="cp" type="number" min="0" step="any" placeholder="Protein g" class="grow"><input id="cc" type="number" min="0" step="any" placeholder="Carbs g" class="grow"><input id="cf" type="number" min="0" step="any" placeholder="Fat g" class="grow"><button id="resetCustomForm" class="pill-btn" type="button">Clear</button><button class="main" id="cadd">Add</button></div>
+      <div class="row"><input id="cp" type="number" min="0" step="any" placeholder="Protein g" class="grow"><input id="cc" type="number" min="0" step="any" placeholder="Carbs g" class="grow"><input id="cf" type="number" min="0" step="any" placeholder="Fat g" class="grow"><input id="cfb" type="number" min="0" step="any" placeholder="Fiber g" class="grow"></div>
+      <div class="row"><button id="resetCustomForm" class="pill-btn" type="button">Clear</button><button class="main grow" id="cadd">Add</button></div>
     </section>
 
     <div class="card-head" style="padding:2px 4px"><h2>Your saved combos</h2></div>
