@@ -200,7 +200,7 @@ $("photo").onchange = async e => {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   const url = previewUrl = URL.createObjectURL(f), img = new Image(); img.src = url;
   try { await img.decode() } catch (err) { say("That photo could not be read. Try a JPEG or PNG."); return }
-  $("preview").src = url; $("preview").hidden = false; cur = { emb: null, picked: null, from: null };
+  $("preview").src = url; $("previewWrap").hidden = false; $("resetLogCard").hidden = false; cur = { emb: null, picked: null, from: null };
   if (!ready) { say("Photo recognition is not available. Search the food by name below."); showGuesses([]); return }
   say("Looking…");
   try {
@@ -230,7 +230,7 @@ function pick(name, from, btn) {
   const keyName = norm(name), f = allFoods()[keyName]; if (!f) { say("Not in the food list. Add it under Add your own food."); return }
   document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === btn)));
   cur = cur || { emb: null }; cur.picked = keyName; cur.from = from;
-  $("step2").hidden = false; $("picked").textContent = cur.picked;
+  $("step2").hidden = false; $("resetLogCard").hidden = false; $("picked").textContent = cur.picked;
   const th = foodThumb(keyName);
   if (th) { $("pickThumb").src = th; $("pickThumb").hidden = false; } else { $("pickThumb").hidden = true; }
   const srcTag = custom[keyName] ? "Custom food" : ((f.cat ? f.cat + " · " : "") + (f.src || "IFCT / USDA") + (f.ver === "verified" ? " ✓" : " (est.)"));
@@ -289,10 +289,24 @@ function saveEntry(keepLogging) {
   logs.push(e); if (!store("pl.log", logs)) { logs.pop(); return }
   lastWeights[cur.picked] = g; store("pl.weights", lastWeights);
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
-  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("preview").hidden = true; $("photo").value = ""; $("grams").value = "";
+  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("previewWrap").hidden = true; $("resetLogCard").hidden = true; $("photo").value = ""; $("grams").value = ""; $("pieces").value = "";
   say(keepLogging ? "Saved! Search or snap your next item." : "Saved."); render();
   if (keepLogging) { $("search").focus(); } else { showTab("home"); }
 }
+$("clearPhotoBtn").onclick = () => {
+  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+  $("previewWrap").hidden = true; $("guesses").hidden = true; $("photo").value = "";
+  if (cur) { cur.emb = null; }
+  $("resetLogCard").hidden = $("step2").hidden && !$("search").value;
+  say("Photo closed.");
+};
+$("resetLogCard").onclick = () => {
+  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("sresults").hidden = true;
+  $("previewWrap").hidden = true; $("resetLogCard").hidden = true;
+  $("photo").value = ""; $("search").value = ""; $("grams").value = ""; $("pieces").value = "";
+  say("Cleared.");
+};
 $("save").onclick = () => saveEntry(false);
 $("saveNext").onclick = () => saveEntry(true);
 
@@ -389,6 +403,10 @@ $("tSave").onclick = () => {
   track[k] = { wt, steps };
   store("pl.track", track); render(); say("Weight & steps saved.");
 };
+$("tReset").onclick = () => {
+  const k = key(dayAt(offset));
+  delete track[k]; store("pl.track", track); render(); say("Weight & steps reset.");
+};
 
 function addWater(delta) {
   const k = key(dayAt(offset));
@@ -398,6 +416,7 @@ function addWater(delta) {
 $("wAdd250").onclick = () => addWater(250);
 $("wAdd500").onclick = () => addWater(500);
 $("wSub250").onclick = () => addWater(-250);
+$("wReset").onclick = () => { const k = key(dayAt(offset)); water[k] = 0; store("pl.water", water); render(); say("Water reset to 0 ml."); };
 
 function renderProgress() {
   document.querySelectorAll("#progRange [data-range]").forEach(b => {
@@ -509,6 +528,11 @@ $("calcApply").onclick = () => {
   store("pl.goal", goal); store("pl.macros", macroGoals); render();
   say("Updated target to " + goal + " kcal.");
 };
+$("resetGoalsBtn").onclick = () => {
+  goal = 2000; macroGoals = {};
+  store("pl.goal", goal); store("pl.macros", macroGoals); render();
+  say("Goals reset to 2000 kcal (auto macros).");
+};
 
 /* ---------- combos & custom foods ---------- */
 function logCombo(c) {
@@ -562,6 +586,9 @@ function renderCustom() {
     r.append(d, editBtn, x); return r;
   }) : [el("p", "No custom foods added yet.", "mute")]));
 }
+$("resetCustomForm").onclick = () => {
+  $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = "";
+};
 $("cadd").onclick = () => {
   const n = norm($("cname").value), kRaw = $("ckcal").value.trim();
   if (!n || kRaw === "") { say("Enter a food name and kcal per 100 g."); return }
@@ -767,6 +794,16 @@ $("customAudFile").onchange = async e => {
 };
 $("resetCustomVid").onclick = async () => { await mediaOp("readwrite", s => s.delete("vid")); await loadCustomMedia(); $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Reset to default intro video."; };
 $("resetCustomAud").onclick = async () => { await mediaOp("readwrite", s => s.delete("aud")); await loadCustomMedia(); $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Reset to default intro audio."; };
+$("resetAllIntro").onclick = async () => {
+  await mediaOp("readwrite", s => { s.delete("vid"); s.delete("aud"); });
+  introVidOn = true; introSndOn = true; introVol = 100;
+  $("optIntroVid").checked = true; $("optIntroSnd").checked = true;
+  $("optIntroVol").value = 100; $("volDisp").textContent = "100%";
+  $("introVid").volume = 1; $("introAud").volume = 1;
+  store("pl.introVideo", true); store("pl.introSound", true); store("pl.introVolume", 100);
+  await loadCustomMedia();
+  $("mediaStatus").hidden = false; $("mediaStatus").textContent = "Intro video & audio reset to original.";
+};
 
 function buildFloatingFoods() {
   const ov = $("introOverlay");
