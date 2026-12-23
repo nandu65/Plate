@@ -50,7 +50,7 @@ $("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme 
 $("editGoalBtn").onclick = () => { $("goalBox").hidden = !$("goalBox").hidden; if (!$("goalBox").hidden) $("goal").focus() };
 $("quickAddBtn").onclick = () => jumpToLog(true);
 $("navSearchBtn").onclick = () => jumpToLog(true);
-$("fabCam").onclick = () => jumpToLog(false);
+$("fabCam").onclick = () => { showTab("home"); $("logCard").scrollIntoView({ behavior: "smooth", block: "center" }); $("photo").click(); };
 document.querySelectorAll(".back-home").forEach(b => b.onclick = () => showTab("home"));
 
 function jumpToLog(focusSearch) {
