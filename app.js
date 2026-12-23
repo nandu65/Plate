@@ -127,7 +127,8 @@ const THUMB_RULES = [
   [/gulab jamun|halwa|laddu|jalebi|kheer|kaju katli|rasgulla|modak|mysore pak|balushahi|gujhia|ghevar|phirni|kulfi|falooda|honey|jaggery/, "sweet"]
 ];
 function foodThumb(name) {
-  const n = norm(name);
+  const n = norm(name), f = allFoods()[n];
+  if (f && f.img) return f.img;
   for (const [re, file] of THUMB_RULES) if (re.test(n)) return "thumbs/" + file + ".jpg";
   return null;
 }
