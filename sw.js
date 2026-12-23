@@ -1,5 +1,5 @@
 // Cache big model/runtime files first; network-first for app files so updates arrive promptly.
-const C = "plate-v2";
+const C = "plate-v3";
 const SHELL = ["./", "index.html", "app.js", "foods.json", "labels.json", "manifest.json", "ort/ort.wasm.min.js", "ort/ort-wasm-simd-threaded.mjs", "ort/ort-wasm-simd-threaded.wasm", "model.onnx"];
 const BIG = p => p.endsWith("/model.onnx") || p.includes("/ort/");
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting())) });

@@ -5,7 +5,14 @@ const num = v => Math.max(0, Math.min(100000, Number(v) || 0));
 const el = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { say("Could not save in this browser. Free some space or copy a backup."); return false } };
-const say = t => $("status").textContent = t;
+const say = t => { $("status").textContent = t; };
+function showTab(name) {
+  document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  $("fabCam").hidden = name !== "home";
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("fabCam").onclick = () => { showTab("log"); $("search").focus() };
 const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dayAt = o => { const d = new Date(); d.setDate(d.getDate() + o); return d };
 const sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0);
@@ -141,21 +148,55 @@ $("save").onclick = () => {
   const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, name: cur.picked, g, kcal: Math.round(f.k * g / 100), p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100 };
   logs.push(e); if (!store("pl.log", logs)) { logs.pop(); return }
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
-  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("preview").hidden = true; $("photo").value = ""; $("grams").value = ""; say("Saved."); render();
+  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("preview").hidden = true; $("photo").value = ""; $("grams").value = ""; say("Saved."); render(); showTab("home");
 };
 
 /* ---------- log ---------- */
 function render() {
   const k = key(dayAt(offset)), list = logs.filter(e => e.date === k).sort((a, b) => a.at - b.at), t = Math.round(sum(list, "kcal"));
   $("day").textContent = offset === 0 ? "Today" : offset === -1 ? "Yesterday" : dayAt(offset).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  $("next").disabled = offset >= 0; $("total").textContent = t; $("left").textContent = t > goal ? (t - goal) + " over" : (goal - t) + " left";
-  $("plate").style.setProperty("--p", Math.min(100, t / goal * 100));
-  [["mp", "p"], ["mc", "c"], ["mf", "f"]].forEach(([i, m]) => $(i).textContent = Math.round(sum(list, m)) + " g");
+  $("next").disabled = offset >= 0;
+  $("total").textContent = t;
+  $("goalMirror").textContent = goal;
+  $("targetDisp").textContent = "Target " + goal + " kcal";
+  $("left").textContent = t > goal ? (t - goal) : (goal - t);
+  $("leftLbl").textContent = t > goal ? "Over" : "Remaining";
+  const pct = Math.min(1, t / goal);
+  $("arc").style.strokeDashoffset = (220 * (1 - pct)).toFixed(1);
+  $("arc").classList.toggle("over", t > goal);
+
+  const targets = { p: Math.round(goal * 0.25 / 4), c: Math.round(goal * 0.50 / 4), f: Math.round(goal * 0.25 / 9) };
+  [["mp", "barp", "gp", "p"], ["mc", "barc", "gc", "c"], ["mf", "barf", "gf", "f"]].forEach(([valId, barId, goalId, m]) => {
+    const v = Math.round(sum(list, m)), tg = targets[m];
+    $(valId).textContent = v + "g";
+    $(goalId).textContent = "/ " + tg + "g";
+    $(barId).style.width = Math.min(100, (v / tg) * 100) + "%";
+  });
   if (document.activeElement !== $("goal")) $("goal").value = goal;
-  $("log").replaceChildren(...(list.length ? list.map(e => { const r = el("div", null, "entry"), d = el("div"), x = el("button", "Remove"); d.append(el("strong", e.meal + " · " + e.kcal + " kcal"), el("p", e.name + " · " + e.g + " g · P " + r1(e.p) + "g · C " + r1(e.c) + "g · F " + r1(e.f) + "g", "mute"));
-    x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Tap again"; return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() }; r.append(d, x); return r }) : [el("p", "Nothing logged for this day.", "mute")]));
+
+  $("mealCount").textContent = list.length + (list.length === 1 ? " item" : " items");
+  $("log").replaceChildren(...(list.length ? list.map(e => {
+    const card = el("div", null, "meal-card");
+    const ico = el("div", null, "meal-ico");
+    ico.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>';
+    const body = el("div", null, "meal-body");
+    body.append(
+      el("div", e.meal, "meal-top"),
+      el("div", e.name, "meal-name"),
+      el("div", e.kcal + " kcal · " + e.g + " g · P: " + r1(e.p) + "g · C: " + r1(e.c) + "g · F: " + r1(e.f) + "g", "meal-macros")
+    );
+    const x = el("button", "Remove", "rm-btn");
+    x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() };
+    card.append(ico, body, x);
+    return card;
+  }) : [el("p", "Nothing logged for this day yet. Tap the camera button to add a meal.", "mute")]));
+
   const days = [-6, -5, -4, -3, -2, -1, 0].map(o => ({ d: dayAt(o), v: sum(logs.filter(e => e.date === key(dayAt(o))), "kcal") })), max = Math.max(goal, ...days.map(x => x.v));
-  $("week").replaceChildren(...days.map(x => { const c = el("div"), b = el("i"); b.style.height = (x.v / max * 90) + "px"; if (x.v > goal) b.className = "over"; c.append(el("div", x.v ? Math.round(x.v) : "–"), b, el("div", x.d.toLocaleDateString(undefined, { weekday: "short" }))); return c }));
+  const loggedDays = days.filter(x => x.v > 0);
+  $("streakDays").textContent = loggedDays.length + " / 7";
+  $("weekAvg").textContent = loggedDays.length ? Math.round(loggedDays.reduce((s, x) => s + x.v, 0) / loggedDays.length) : 0;
+  $("totalLogs").textContent = logs.length;
+  $("week").replaceChildren(...days.map(x => { const c = el("div"), b = el("i"); b.style.height = (x.v / max * 96) + "px"; if (x.v > goal) b.className = "over"; c.append(el("div", x.v ? Math.round(x.v) : "–"), b, el("div", x.d.toLocaleDateString(undefined, { weekday: "short" }))); return c }));
 }
 $("prev").onclick = () => { offset--; render() }; $("next").onclick = () => { offset++; render() };
 $("goal").onchange = () => { goal = Math.max(1000, Math.min(6000, Number($("goal").value) || 2000)); store("pl.goal", goal); render() };
@@ -163,12 +204,12 @@ $("goal").onchange = () => { goal = Math.max(1000, Math.min(6000, Number($("goal
 /* ---------- own foods, export and backup ---------- */
 function renderCustom() {
   const entries = Object.entries(custom).sort((a, b) => a[0].localeCompare(b[0]));
-  $("customlist").replaceChildren(...entries.map(([n, v]) => {
-    const r = el("div", null, "entry"), d = el("div"), x = el("button", "Remove");
-    d.append(el("strong", n), el("p", Math.round(v.k) + " kcal · P " + r1(v.p) + "g · C " + r1(v.c) + "g · F " + r1(v.f) + "g per 100 g", "mute"));
-    x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Tap again"; return } delete custom[n]; store("pl.custom", custom); fillList(); say("Removed " + n + ".") };
+  $("customlist").replaceChildren(...(entries.length ? entries.map(([n, v]) => {
+    const r = el("div", null, "meal-card"), d = el("div", null, "meal-body"), x = el("button", "Remove", "rm-btn");
+    d.append(el("div", n, "meal-name"), el("div", Math.round(v.k) + " kcal · P: " + r1(v.p) + "g · C: " + r1(v.c) + "g · F: " + r1(v.f) + "g per 100 g", "meal-macros"));
+    x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } delete custom[n]; store("pl.custom", custom); fillList(); say("Removed " + n + ".") };
     r.append(d, x); return r;
-  }));
+  }) : [el("p", "No custom foods added yet.", "mute")]));
 }
 $("cadd").onclick = () => {
   const n = norm($("cname").value), kRaw = $("ckcal").value.trim();
