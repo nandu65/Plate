@@ -444,18 +444,37 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <span class="mute" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Recent</span>
         <div class="chips" id="recentChips"></div>
       </div>
-      <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"></div>
-      <div id="catFilter" class="chips" style="gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">
-        <button class="chip" data-fcat="all" aria-pressed="true" type="button">All</button>
-        <button class="chip" data-fcat="hp" aria-pressed="false" type="button">High Protein</button>
-        <button class="chip" data-fcat="hfb" aria-pressed="false" type="button">High Fiber</button>
-        <button class="chip" data-fcat="hc" aria-pressed="false" type="button">High Carbs</button>
-        <button class="chip" data-fcat="lf" aria-pressed="false" type="button">Low Fat</button>
-        <button class="chip" data-fcat="Fruits" aria-pressed="false" type="button">Fruits</button>
-        <button class="chip" data-fcat="Dairy" aria-pressed="false" type="button">Dairy</button>
-        <button class="chip" data-fcat="South Indian breakfast" aria-pressed="false" type="button">South Indian</button>
-        <button class="chip" data-fcat="Protein foods" aria-pressed="false" type="button">Protein Foods</button>
-        <button class="chip" data-fcat="Snacks & street food" aria-pressed="false" type="button">Nuts &amp; Snacks</button>
+      <div class="row" style="gap:6px">
+        <input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off">
+        <button id="toggleFilterBtn" class="pill-btn" type="button" title="Filter & Sort">Filter</button>
+      </div>
+      <div id="filterSortBox" class="row" hidden style="gap:6px">
+        <select id="filterSel" class="grow" aria-label="Filter foods" style="font-size:13px;padding:8px 10px">
+          <option value="all">All foods</option>
+          <option value="hp">High Protein (≥12g)</option>
+          <option value="hc">High Carbs (≥35g)</option>
+          <option value="hfb">High Fiber (≥4g)</option>
+          <option value="lf">Low Fat (≤3g)</option>
+          <option value="lc">Low Calorie (≤100 kcal)</option>
+          <option value="South Indian breakfast">South Indian</option>
+          <option value="Protein foods">Protein foods</option>
+          <option value="Rice & grains">Rice &amp; grains</option>
+          <option value="Indian breads">Indian breads</option>
+          <option value="Curries & dals">Curries &amp; dals</option>
+          <option value="Vegetables">Vegetables</option>
+          <option value="Fruits">Fruits</option>
+          <option value="Dairy">Dairy</option>
+          <option value="Snacks & street food">Nuts, Seeds &amp; Snacks</option>
+          <option value="Drinks">Drinks</option>
+        </select>
+        <select id="sortSel" aria-label="Sort foods" style="font-size:13px;padding:8px 10px">
+          <option value="best">Sort: Best / A–Z</option>
+          <option value="p_desc">Highest Protein</option>
+          <option value="fb_desc">Highest Fiber</option>
+          <option value="c_desc">Highest Carbs</option>
+          <option value="k_asc">Lowest Calories</option>
+          <option value="k_desc">Highest Calories</option>
+        </select>
       </div>
       <div class="row" style="gap:6px">
         <label class="pick cam-btn grow" style="padding:10px 12px;font-size:13.5px">

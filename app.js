@@ -48,13 +48,14 @@ function applyTheme(t) {
 applyTheme(localStorage.getItem("pl.theme") || "light");
 $("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 $("editGoalBtn").onclick = () => { $("goalBox").hidden = !$("goalBox").hidden; if (!$("goalBox").hidden) $("goal").focus() };
-$("quickAddBtn").onclick = () => jumpToLog(true);
-$("navSearchBtn").onclick = () => jumpToLog(true);
+$("quickAddBtn").onclick = () => jumpToLog(true, false);
+$("navSearchBtn").onclick = () => jumpToLog(true, true);
 $("fabCam").onclick = () => { showTab("home"); $("logCard").scrollIntoView({ behavior: "smooth", block: "center" }); $("photo").click(); };
 document.querySelectorAll(".back-home").forEach(b => b.onclick = () => showTab("home"));
 
-function jumpToLog(focusSearch) {
+function jumpToLog(focusSearch, showFilters) {
   showTab("home");
+  if (showFilters) $("filterSortBox").hidden = false;
   $("logCard").scrollIntoView({ behavior: "smooth", block: "center" });
   if (focusSearch) setTimeout(() => $("search").focus(), 120);
 }
@@ -109,7 +110,7 @@ const ALIASES = {
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
 let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), barcodes = load("pl.barcodes", {}), pendingSync = load("pl.pending", false);
-let offset = 0, cur = null, progDays = 7, progMetric = "kcal", activeCat = "all";
+let offset = 0, cur = null, progDays = 7, progMetric = "kcal", activeCat = "all", activeSort = "best";
 
 const THUMB_RULES = [
   [/biryani/, "biryani"],
@@ -155,11 +156,24 @@ function matchCat(f) {
   if (activeCat === "hfb") return (f.fb || 0) >= 4;
   if (activeCat === "hc") return (f.c || 0) >= 35;
   if (activeCat === "lf") return (f.f || 0) <= 3;
+  if (activeCat === "lc") return (f.k || 0) <= 100;
   return f.cat === activeCat;
+}
+function sortHits(hits, all) {
+  if (activeSort === "best") return hits;
+  return hits.slice().sort((a, b) => {
+    const fa = all[a], fb = all[b];
+    if (activeSort === "p_desc") return (fb.p || 0) - (fa.p || 0);
+    if (activeSort === "fb_desc") return (fb.fb || 0) - (fa.fb || 0);
+    if (activeSort === "c_desc") return (fb.c || 0) - (fa.c || 0);
+    if (activeSort === "k_asc") return (fa.k || 0) - (fb.k || 0);
+    if (activeSort === "k_desc") return (fb.k || 0) - (fa.k || 0);
+    return 0;
+  });
 }
 function findFoods(q) {
   const all = allFoods(), names = Object.keys(all).filter(n => matchCat(all[n])).sort();
-  if (!q) return activeCat === "all" ? [] : names.slice(0, 16);
+  if (!q) return activeCat === "all" && activeSort === "best" ? [] : sortHits(names, all).slice(0, 16);
   const hits = [], seen = new Set();
   const add = n => { if (all[n] && matchCat(all[n]) && !seen.has(n)) { seen.add(n); hits.push(n) } };
   const als = n => (all[n] && Array.isArray(all[n].aliases)) ? all[n].aliases.map(norm) : [];
@@ -173,11 +187,11 @@ function findFoods(q) {
   Object.entries(ALIASES).forEach(([alias, targets]) => {
     if (alias === q || alias.includes(q) || q.includes(alias)) targets.forEach(add);
   });
-  return hits.slice(0, 16);
+  return sortHits(hits, all).slice(0, 16);
 }
 function renderSearch() {
   const q = norm($("search").value), box = $("sresults");
-  if (!q && activeCat === "all") { box.hidden = true; box.replaceChildren(); return }
+  if (!q && activeCat === "all" && activeSort === "best") { box.hidden = true; box.replaceChildren(); return }
   const all = allFoods(), hits = findFoods(q);
   box.hidden = false;
   if (!hits.length) { box.replaceChildren(el("span", "No match. Add it below under Foods.", "mute")); return }
@@ -185,15 +199,13 @@ function renderSearch() {
     const b = el("button", null, "chip"), th = foodThumb(n);
     if (th) { const im = el("img", null, "chip-thumb"); im.src = th; im.alt = ""; b.append(im) }
     b.append(document.createTextNode(n + " "), el("small", Math.round(all[n].k) + " kcal"));
-    b.onclick = () => { pick(n, "search", null); $("search").value = ""; activeCat = "all"; document.querySelectorAll("#catFilter [data-fcat]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.fcat === "all"))); renderSearch() };
+    b.onclick = () => { pick(n, "search", null); $("search").value = ""; activeCat = "all"; activeSort = "best"; $("filterSel").value = "all"; $("sortSel").value = "best"; renderSearch() };
     return b;
   }));
 }
-document.querySelectorAll("#catFilter [data-fcat]").forEach(b => b.onclick = () => {
-  activeCat = b.dataset.fcat;
-  document.querySelectorAll("#catFilter [data-fcat]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-  renderSearch();
-});
+$("toggleFilterBtn").onclick = () => { $("filterSortBox").hidden = !$("filterSortBox").hidden; };
+$("filterSel").onchange = () => { activeCat = $("filterSel").value; renderSearch(); };
+$("sortSel").onchange = () => { activeSort = $("sortSel").value; renderSearch(); };
 
 /* ---------- model ---------- */
 async function init() {
