@@ -109,7 +109,7 @@ const ALIASES = {
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
 let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), barcodes = load("pl.barcodes", {}), pendingSync = load("pl.pending", false);
-let offset = 0, cur = null, progDays = 7, progMetric = "kcal";
+let offset = 0, cur = null, progDays = 7, progMetric = "kcal", activeCat = "all";
 
 const THUMB_RULES = [
   [/biryani/, "biryani"],
@@ -149,11 +149,19 @@ function renderRecent() {
     return b;
   }));
 }
+function matchCat(f) {
+  if (!f || activeCat === "all") return true;
+  if (activeCat === "hp") return (f.p || 0) >= 12;
+  if (activeCat === "hfb") return (f.fb || 0) >= 4;
+  if (activeCat === "hc") return (f.c || 0) >= 35;
+  if (activeCat === "lf") return (f.f || 0) <= 3;
+  return f.cat === activeCat;
+}
 function findFoods(q) {
-  const all = allFoods(), names = Object.keys(all).sort();
-  if (!q) return [];
+  const all = allFoods(), names = Object.keys(all).filter(n => matchCat(all[n])).sort();
+  if (!q) return activeCat === "all" ? [] : names.slice(0, 16);
   const hits = [], seen = new Set();
-  const add = n => { if (all[n] && !seen.has(n)) { seen.add(n); hits.push(n) } };
+  const add = n => { if (all[n] && matchCat(all[n]) && !seen.has(n)) { seen.add(n); hits.push(n) } };
   const als = n => (all[n] && Array.isArray(all[n].aliases)) ? all[n].aliases.map(norm) : [];
 
   names.filter(n => n === q).forEach(add);
@@ -165,22 +173,27 @@ function findFoods(q) {
   Object.entries(ALIASES).forEach(([alias, targets]) => {
     if (alias === q || alias.includes(q) || q.includes(alias)) targets.forEach(add);
   });
-  return hits.slice(0, 12);
+  return hits.slice(0, 16);
 }
 function renderSearch() {
   const q = norm($("search").value), box = $("sresults");
-  if (!q) { box.hidden = true; box.replaceChildren(); return }
+  if (!q && activeCat === "all") { box.hidden = true; box.replaceChildren(); return }
   const all = allFoods(), hits = findFoods(q);
   box.hidden = false;
-  if (!hits.length) { box.replaceChildren(el("span", "No match. Add it below under Add your own food.", "mute")); return }
+  if (!hits.length) { box.replaceChildren(el("span", "No match. Add it below under Foods.", "mute")); return }
   box.replaceChildren(...hits.map(n => {
     const b = el("button", null, "chip"), th = foodThumb(n);
     if (th) { const im = el("img", null, "chip-thumb"); im.src = th; im.alt = ""; b.append(im) }
     b.append(document.createTextNode(n + " "), el("small", Math.round(all[n].k) + " kcal"));
-    b.onclick = () => { pick(n, "search", null); $("search").value = ""; renderSearch() };
+    b.onclick = () => { pick(n, "search", null); $("search").value = ""; activeCat = "all"; document.querySelectorAll("#catFilter [data-fcat]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.fcat === "all"))); renderSearch() };
     return b;
   }));
 }
+document.querySelectorAll("#catFilter [data-fcat]").forEach(b => b.onclick = () => {
+  activeCat = b.dataset.fcat;
+  document.querySelectorAll("#catFilter [data-fcat]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  renderSearch();
+});
 
 /* ---------- model ---------- */
 async function init() {
@@ -356,6 +369,8 @@ function pick(name, from, btn) {
   $("foodSource").textContent = srcTag;
   $("teach").parentElement.hidden = !cur.emb || from === "yours";
   $("flagBtn").hidden = !(cur && cur.cropDataUrl);
+  $("flagBtn").textContent = "Flag wrong guess";
+  $("flagBtn").classList.remove("confirm");
   renderTareChips();
   const splitParts = SPLIT_DISHES[keyName];
   if (splitParts) {
@@ -424,16 +439,21 @@ $("pieces").oninput = () => {
 
 function saveEntry(keepLogging) {
   const f = allFoods()[cur.picked], g = num($("grams").value); if (!f || !g) return;
-  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, name: cur.picked, g, kcal: f.k * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100, fb: (f.fb || 0) * g / 100 };
+  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, tag: $("mealTag").value || "", name: cur.picked, g, kcal: f.k * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100, fb: (f.fb || 0) * g / 100 };
   logs.push(e); if (!store("pl.log", logs)) { logs.pop(); return }
   lastWeights[cur.picked] = g; store("pl.weights", lastWeights);
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
-  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("previewWrap").hidden = true; $("resetLogCard").hidden = true; $("photo").value = ""; $("grams").value = ""; $("pieces").value = "";
+  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("previewWrap").hidden = true; $("resetLogCard").hidden = true; $("photo").value = ""; $("grams").value = ""; $("pieces").value = ""; $("mealTag").value = "";
   say(keepLogging ? "Saved! Search or snap your next item." : "Saved."); render(); renderRecent();
   if (keepLogging) { $("search").focus(); } else { showTab("home"); }
 }
 $("flagBtn").onclick = async () => {
   if (!cur || !cur.cropDataUrl || !cur.picked) return;
+  if ($("flagBtn").textContent === "Flag wrong guess") {
+    $("flagBtn").textContent = "Tap again to flag";
+    $("flagBtn").classList.add("confirm");
+    return;
+  }
   try {
     const existing = (await mediaOp("readonly", s => s.get("flags"))) || [];
     existing.push({ at: new Date().toISOString(), guessed: cur.top1Guess || "unknown", label: cur.picked, img: cur.cropDataUrl });
@@ -491,6 +511,12 @@ function render() {
   if (document.activeElement !== $("goalF")) $("goalF").value = macroGoals.f || "";
   $("saveComboBtn").hidden = list.length < 2;
 
+  const mTotals = {};
+  list.forEach(e => { mTotals[e.meal] = (mTotals[e.meal] || 0) + num(e.kcal); });
+  const mKeys = ["Breakfast", "Afternoon", "Evening", "Night", "Lunch", "Snack", "Dinner"].filter(m => mTotals[m] > 0);
+  $("mealSubtotals").hidden = !mKeys.length;
+  $("mealSubtotals").replaceChildren(...mKeys.map(m => el("span", m + ": " + Math.round(mTotals[m]) + " kcal", "chip")));
+
   $("log").replaceChildren(...(list.length ? list.map(e => {
     const card = el("div", null, "meal-card");
     const th = foodThumb(e.name);
@@ -510,7 +536,7 @@ function render() {
     }
     const body = el("div", null, "meal-body");
     body.append(
-      el("div", e.meal, "meal-top"),
+      el("div", e.meal + (e.tag ? " · " + e.tag : ""), "meal-top"),
       el("div", e.name, "meal-name"),
       el("div", Math.round(e.kcal) + " kcal · " + e.g + " g · P: " + r1(e.p) + "g · C: " + r1(e.c) + "g · F: " + r1(e.f) + "g", "meal-macros")
     );
@@ -810,7 +836,7 @@ $("csv").onclick = () => {
     gG += num(e.g);
     const fname = e.name.replace(/\b\w/g, c => c.toUpperCase());
     return xRow([
-      xCell(e.date, "String", s), xCell(t, "String", s), xCell(e.meal, "String", s), xCell(fname, "String", s),
+      xCell(e.date, "String", s), xCell(t, "String", s), xCell(e.meal + (e.tag ? " (" + e.tag + ")" : ""), "String", s), xCell(fname, "String", s),
       xCell(r1(e.g), "Number", sn), xCell(Math.round(e.kcal), "Number", sn),
       xCell(r1(e.p), "Number", sn), xCell(r1(e.c), "Number", sn), xCell(r1(e.f), "Number", sn)
     ]);
@@ -937,6 +963,45 @@ $("optIntroVol").value = introVol;
 $("volDisp").textContent = introVol + "%";
 $("settingsBtn").onclick = () => { $("settingsCard").hidden = !$("settingsCard").hidden };
 $("closeSettings").onclick = () => { $("settingsCard").hidden = true };
+document.querySelectorAll("#setTabs [data-stab]").forEach(b => b.onclick = () => {
+  const t = b.dataset.stab;
+  document.querySelectorAll("#setTabs [data-stab]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll("[data-spanel]").forEach(p => p.hidden = p.dataset.spanel !== t);
+});
+$("clrMediaTo").value = key(new Date());
+$("clrMediaFrom").value = key(dayAt(-30));
+const stSay = msg => { $("storageStatus").hidden = false; $("storageStatus").textContent = msg; };
+$("clearMediaBtn").onclick = async () => {
+  const from = $("clrMediaFrom").value || "0000-00-00", to = $("clrMediaTo").value || "9999-99-99";
+  try {
+    const flags = (await mediaOp("readonly", s => s.get("flags"))) || [];
+    const kept = flags.filter(it => { const dt = (it.at || "").slice(0, 10); return dt && (dt < from || dt > to); });
+    await mediaOp("readwrite", s => s.put(kept, "flags"));
+    stSay("Cleared " + (flags.length - kept.length) + " flagged photo(s) from " + from + " to " + to + ".");
+  } catch (e) { stSay("Could not clear flagged media."); }
+};
+$("clearCacheBtn").onclick = async () => {
+  try {
+    if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+    stSay("App cache cleared.");
+  } catch (e) { stSay("Could not clear cache."); }
+};
+$("clearLogsBtn").onclick = () => {
+  if ($("clearLogsBtn").textContent === "Clear logs only") { $("clearLogsBtn").textContent = "Confirm clear logs"; return }
+  logs = []; water = {}; track = {};
+  store("pl.log", logs); store("pl.water", water); store("pl.track", track);
+  $("clearLogsBtn").textContent = "Clear logs only";
+  render(); renderRecent(); stSay("All daily logs, water, and weight/steps cleared.");
+};
+$("clearAllBtn").onclick = async () => {
+  if ($("clearAllBtn").textContent === "Clear ALL data") { $("clearAllBtn").textContent = "Confirm wipe ALL"; return }
+  try {
+    localStorage.clear();
+    await new Promise(res => { const rq = indexedDB.deleteDatabase("plMedia"); rq.onsuccess = rq.onerror = rq.onblocked = () => res(); });
+    if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+  } catch (e) {}
+  location.reload();
+};
 $("optIntroVid").onchange = () => { introVidOn = $("optIntroVid").checked; store("pl.introVideo", introVidOn) };
 $("optIntroSnd").onchange = () => { introSndOn = $("optIntroSnd").checked; store("pl.introSound", introSndOn) };
 $("optIntroVol").oninput = () => {
