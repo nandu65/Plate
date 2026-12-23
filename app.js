@@ -18,14 +18,21 @@ function applyTheme(t) {
 applyTheme(localStorage.getItem("pl.theme") || "light");
 $("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 $("editGoalBtn").onclick = () => { $("goalBox").hidden = !$("goalBox").hidden; if (!$("goalBox").hidden) $("goal").focus() };
-$("quickAddBtn").onclick = () => { showTab("log"); $("search").focus() };
+$("quickAddBtn").onclick = () => jumpToLog(true);
+$("navSearchBtn").onclick = () => jumpToLog(true);
+$("fabCam").onclick = () => jumpToLog(false);
+document.querySelectorAll(".back-home").forEach(b => b.onclick = () => showTab("home"));
 
+function jumpToLog(focusSearch) {
+  showTab("home");
+  $("logCard").scrollIntoView({ behavior: "smooth", block: "center" });
+  if (focusSearch) setTimeout(() => $("search").focus(), 120);
+}
 function showTab(name) {
   document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-$("fabCam").onclick = () => { showTab("log"); $("search").focus() };
 const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dayAt = o => { const d = new Date(); d.setDate(d.getDate() + o); return d };
 const sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0);
