@@ -4,7 +4,37 @@ const norm = s => String(s).toLowerCase().replace(/[_\-]+/g, " ").replace(/\s+/g
 const num = v => Math.max(0, Math.min(100000, Number(v) || 0));
 const el = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { say("Could not save in this browser. Free some space or copy a backup."); return false } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); if (k !== "pl.pending") { pendingSync = true; localStorage.setItem("pl.pending", "true"); updateSyncUI() } return true } catch (e) { say("Could not save in this browser. Free some space or copy a backup."); return false } };
+function updateSyncUI() {
+  const dot = $("syncDot"); if (!dot) return;
+  if (!navigator.onLine) { dot.style.background = "var(--over)"; $("syncBtn").title = "Offline — changes saved locally"; }
+  else if (pendingSync) { dot.style.background = "var(--carb)"; $("syncBtn").title = "Pending local changes — tap to sync"; }
+  else { dot.style.background = "var(--accent)"; $("syncBtn").title = "Synced & up to date"; }
+}
+async function syncNow(auto) {
+  if (!navigator.onLine) { updateSyncUI(); if (!auto) say("You are offline. All changes are saved locally and will sync when internet returns."); return }
+  $("syncBtn").disabled = true;
+  try {
+    const freshFoods = await fetch("foods.json?t=" + Date.now()).then(r => r.json());
+    if (freshFoods && freshFoods.model) {
+      foods = freshFoods;
+      foods.model = Object.fromEntries(Object.entries(foods.model).map(([k, v]) => [norm(k), v]));
+      foods.extra = Object.fromEntries(Object.entries(foods.extra).map(([k, v]) => [norm(k), v]));
+      fillList();
+    }
+    if ("serviceWorker" in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {}); }
+    pendingSync = false; localStorage.setItem("pl.pending", "false");
+    localStorage.setItem("pl.lastSync", new Date().toISOString());
+    updateSyncUI();
+    say(auto ? "Back online — synced." : "Synced! Local data & food list are up to date.");
+  } catch (e) {
+    updateSyncUI();
+    if (!auto) say("Could not reach the network. Changes remain saved locally.");
+  } finally { $("syncBtn").disabled = false; }
+}
+$("syncBtn").onclick = () => syncNow(false);
+window.addEventListener("online", () => syncNow(true));
+window.addEventListener("offline", updateSyncUI);
 const say = t => { $("status").textContent = t; };
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -73,7 +103,7 @@ const ALIASES = {
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
-let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {});
+let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), pendingSync = load("pl.pending", false);
 let offset = 0, cur = null, progDays = 7, progMetric = "kcal";
 
 const THUMB_RULES = [
@@ -305,8 +335,23 @@ function render() {
   $("waterDisp").textContent = wVal + " / " + wGoal + " ml";
   $("barWater").style.width = Math.min(100, (wVal / wGoal) * 100) + "%";
 
+  const tr = track[k] || {};
+  const parts = [];
+  if (tr.wt > 0) parts.push(tr.wt + " kg");
+  if (tr.steps > 0) parts.push(tr.steps + " steps");
+  $("trackDisp").textContent = parts.length ? parts.join(" · ") : "Not logged today";
+  if (document.activeElement !== $("tWt")) $("tWt").value = tr.wt || "";
+  if (document.activeElement !== $("tSteps")) $("tSteps").value = tr.steps || "";
+
   renderProgress();
 }
+
+$("tSave").onclick = () => {
+  const k = key(dayAt(offset)), wt = num($("tWt").value), steps = Math.round(num($("tSteps").value));
+  if (!wt && !steps) { say("Enter weight or steps to save."); return }
+  track[k] = { wt, steps };
+  store("pl.track", track); render(); say("Weight & steps saved.");
+};
 
 function addWater(delta) {
   const k = key(dayAt(offset));
@@ -508,14 +553,14 @@ $("csv").onclick = () => {
   let gK = 0, gP = 0, gC = 0, gF = 0, gW = 0, gG = 0;
   const sumRows = allDates.map((dt, idx) => {
     const dl = inRange.filter(e => e.date === dt);
-    const dk = Math.round(sum(dl, "kcal")), dp = r1(sum(dl, "p")), dc = r1(sum(dl, "c")), df = r1(sum(dl, "f")), dw = num(water[dt] || 0);
+    const dk = Math.round(sum(dl, "kcal")), dp = r1(sum(dl, "p")), dc = r1(sum(dl, "c")), df = r1(sum(dl, "f")), dw = num(water[dt] || 0), tr = track[dt] || {};
     gK += dk; gP += dp; gC += dc; gF += df; gW += dw;
     const rem = goal - dk, st = dk <= goal ? "On Track" : "Over Goal";
     const s = idx % 2 ? "alt" : "cell", sn = idx % 2 ? "altN" : "num";
     return xRow([
       xCell(dt, "String", s), xCell(dl.length, "Number", sn), xCell(dk, "Number", sn), xCell(goal, "Number", sn),
       xCell(rem, "Number", sn), xCell(dp, "Number", sn), xCell(dc, "Number", sn), xCell(df, "Number", sn),
-      xCell(dw, "Number", sn), xCell(st, "String", dk <= goal ? "ok" : "warn")
+      xCell(dw, "Number", sn), xCell(tr.wt || 0, "Number", sn), xCell(tr.steps || 0, "Number", sn), xCell(st, "String", dk <= goal ? "ok" : "warn")
     ]);
   });
 
@@ -549,17 +594,17 @@ $("csv").onclick = () => {
  </Styles>
  <Worksheet ss:Name="Daily Summary">
   <Table>
-   <Column ss:Width="90"/><Column ss:Width="85"/><Column ss:Width="95"/><Column ss:Width="90"/><Column ss:Width="105"/><Column ss:Width="80"/><Column ss:Width="80"/><Column ss:Width="75"/><Column ss:Width="85"/><Column ss:Width="85"/>
-   ${xRow([xCell("Plate — Nutrition & Water Summary", "String", "title")], 26)}
+   <Column ss:Width="90"/><Column ss:Width="85"/><Column ss:Width="95"/><Column ss:Width="90"/><Column ss:Width="105"/><Column ss:Width="80"/><Column ss:Width="80"/><Column ss:Width="75"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="75"/><Column ss:Width="85"/>
+   ${xRow([xCell("Plate — Nutrition, Water & Activity Summary", "String", "title")], 26)}
    ${xRow([xCell("Range: " + from + " to " + to + "  |  Daily Goal: " + goal + " kcal", "String", "sub")], 18)}
    ${xRow([xCell("", "String", "sub")], 8)}
-   ${xRow(["Date", "Items", "Calories (kcal)", "Goal (kcal)", "Remaining / Over", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)", "Status"].map(h => xCell(h, "String", "hdr")), 26)}
+   ${xRow(["Date", "Items", "Calories (kcal)", "Goal (kcal)", "Remaining / Over", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)", "Weight (kg)", "Steps", "Status"].map(h => xCell(h, "String", "hdr")), 26)}
    ${sumRows.join("")}
    ${xRow([
      xCell("RANGE TOTAL", "String", "tot"), xCell(inRange.length, "Number", "totN"), xCell(Math.round(gK), "Number", "totN"),
      xCell(goal * allDates.length, "Number", "totN"), xCell(goal * allDates.length - Math.round(gK), "Number", "totN"),
      xCell(r1(gP), "Number", "totN"), xCell(r1(gC), "Number", "totN"), xCell(r1(gF), "Number", "totN"),
-     xCell(Math.round(gW), "Number", "totN"), xCell(allDates.length + " days", "String", "tot")
+     xCell(Math.round(gW), "Number", "totN"), xCell("", "String", "tot"), xCell("", "String", "tot"), xCell(allDates.length + " days", "String", "tot")
    ], 24)}
   </Table>
  </Worksheet>
@@ -596,16 +641,16 @@ $("rawCsv").onclick = () => {
   say("Raw CSV exported.");
 };
 $("dljson").onclick = () => {
-  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water }));
+  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track }));
   say("Backup file downloaded.");
 };
 function restoreData(t) {
   const d = JSON.parse(t);
   logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; macroGoals = d.macroGoals || macroGoals;
   taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
-  combos = Array.isArray(d.combos) ? d.combos : combos; water = d.water || water;
+  combos = Array.isArray(d.combos) ? d.combos : combos; water = d.water || water; track = d.track || track;
   store("pl.log", logs); store("pl.goal", goal); store("pl.macros", macroGoals);
-  store("pl.taught", taught); store("pl.custom", custom); store("pl.combos", combos); store("pl.water", water);
+  store("pl.taught", taught); store("pl.custom", custom); store("pl.combos", combos); store("pl.water", water); store("pl.track", track);
   fillList(); render(); say("Backup restored.");
 }
 $("uljson").onchange = async e => {
@@ -613,8 +658,8 @@ $("uljson").onchange = async e => {
   try { restoreData(await f.text()) } catch (err) { say("That backup file could not be read.") }
   e.target.value = "";
 };
-$("export").onclick = async () => { const t = JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water }); try { await navigator.clipboard.writeText(t); say("Backup copied. Paste it into a note or message to keep it.") } catch (e) { window.prompt("Copy this backup:", t) } };
+$("export").onclick = async () => { const t = JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track }); try { await navigator.clipboard.writeText(t); say("Backup copied. Paste it into a note or message to keep it.") } catch (e) { window.prompt("Copy this backup:", t) } };
 $("import").onclick = () => { const t = window.prompt("Paste your backup here:"); if (!t) return; try { restoreData(t) } catch (e) { say("That backup could not be read.") } };
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-render(); init();
+updateSyncUI(); render(); init();
