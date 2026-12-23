@@ -13,6 +13,9 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -54,7 +57,23 @@ public class MainActivity extends Activity {
         startLocalServer();
 
         webView = new WebView(this);
-        setContentView(webView);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFFF3EFE6);
+        root.addView(webView);
+        setContentView(root);
+
+        if (Build.VERSION.SDK_INT >= 20) {
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets sb = insets.getInsets(WindowInsets.Type.systemBars());
+                    v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
+                } else {
+                    v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+                }
+                return insets;
+            });
+        }
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
