@@ -6,10 +6,23 @@ const el = (t, text, cls) => { const e = document.createElement(t); if (text != 
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { say("Could not save in this browser. Free some space or copy a backup."); return false } };
 const say = t => { $("status").textContent = t; };
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("pl.theme", t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = t === "dark" ? "#090b0a" : "#f3efe6";
+  $("themeIco").innerHTML = t === "dark"
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+}
+applyTheme(localStorage.getItem("pl.theme") || "light");
+$("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+$("editGoalBtn").onclick = () => { $("goalBox").hidden = !$("goalBox").hidden; if (!$("goalBox").hidden) $("goal").focus() };
+$("quickAddBtn").onclick = () => { showTab("log"); $("search").focus() };
+
 function showTab(name) {
   document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== name);
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
-  $("fabCam").hidden = name !== "home";
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 $("fabCam").onclick = () => { showTab("log"); $("search").focus() };
@@ -158,11 +171,11 @@ function render() {
   $("next").disabled = offset >= 0;
   $("total").textContent = t;
   $("goalMirror").textContent = goal;
-  $("targetDisp").textContent = "Target " + goal + " kcal";
+  $("targetDisp").textContent = goal + " kcal goal";
   $("left").textContent = t > goal ? (t - goal) : (goal - t);
   $("leftLbl").textContent = t > goal ? "Over" : "Remaining";
   const pct = Math.min(1, t / goal);
-  $("arc").style.strokeDashoffset = (220 * (1 - pct)).toFixed(1);
+  $("arc").style.strokeDashoffset = (226 * (1 - pct)).toFixed(1);
   $("arc").classList.toggle("over", t > goal);
 
   const targets = { p: Math.round(goal * 0.25 / 4), c: Math.round(goal * 0.50 / 4), f: Math.round(goal * 0.25 / 9) };
@@ -174,11 +187,16 @@ function render() {
   });
   if (document.activeElement !== $("goal")) $("goal").value = goal;
 
-  $("mealCount").textContent = list.length + (list.length === 1 ? " item" : " items");
   $("log").replaceChildren(...(list.length ? list.map(e => {
     const card = el("div", null, "meal-card");
-    const ico = el("div", null, "meal-ico");
-    ico.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>';
+    const ico = el("div", null, "meal-ico " + e.meal);
+    const icons = {
+      Breakfast: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/></svg>',
+      Lunch: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
+      Snack: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+      Dinner: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+    };
+    ico.innerHTML = icons[e.meal] || icons.Lunch;
     const body = el("div", null, "meal-body");
     body.append(
       el("div", e.meal, "meal-top"),
@@ -189,13 +207,19 @@ function render() {
     x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() };
     card.append(ico, body, x);
     return card;
-  }) : [el("p", "Nothing logged for this day yet. Tap the camera button to add a meal.", "mute")]));
+  }) : [el("p", "Nothing logged for this day yet. Tap the camera button below to add a meal.", "mute")]));
 
-  const days = [-6, -5, -4, -3, -2, -1, 0].map(o => ({ d: dayAt(o), v: sum(logs.filter(e => e.date === key(dayAt(o))), "kcal") })), max = Math.max(goal, ...days.map(x => x.v));
+  const days = [-6, -5, -4, -3, -2, -1, 0].map(o => ({ o, d: dayAt(o), v: sum(logs.filter(e => e.date === key(dayAt(o))), "kcal") })), max = Math.max(goal, ...days.map(x => x.v));
   const loggedDays = days.filter(x => x.v > 0);
+  $("hdrStreak").textContent = loggedDays.length + "d";
   $("streakDays").textContent = loggedDays.length + " / 7";
   $("weekAvg").textContent = loggedDays.length ? Math.round(loggedDays.reduce((s, x) => s + x.v, 0) / loggedDays.length) : 0;
   $("totalLogs").textContent = logs.length;
+  $("weekStrip").replaceChildren(...days.map(x => {
+    const w = el("div", null, "w-day"), dot = el("div", x.v > 0 ? "✓" : "", "w-dot" + (x.v > 0 ? " done" : "") + (x.o === 0 ? " today" : ""));
+    w.append(el("span", x.d.toLocaleDateString(undefined, { weekday: "narrow" })), dot);
+    return w;
+  }));
   $("week").replaceChildren(...days.map(x => { const c = el("div"), b = el("i"); b.style.height = (x.v / max * 96) + "px"; if (x.v > goal) b.className = "over"; c.append(el("div", x.v ? Math.round(x.v) : "–"), b, el("div", x.d.toLocaleDateString(undefined, { weekday: "short" }))); return c }));
 }
 $("prev").onclick = () => { offset--; render() }; $("next").onclick = () => { offset++; render() };
