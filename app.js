@@ -140,10 +140,16 @@ function findFoods(q) {
   if (!q) return [];
   const hits = [], seen = new Set();
   const add = n => { if (all[n] && !seen.has(n)) { seen.add(n); hits.push(n) } };
+  const als = n => (all[n] && Array.isArray(all[n].aliases)) ? all[n].aliases.map(norm) : [];
+
+  names.filter(n => n === q).forEach(add);
+  names.filter(n => als(n).some(a => a === q)).forEach(add);
   names.filter(n => n.startsWith(q)).forEach(add);
+  names.filter(n => als(n).some(a => a.startsWith(q))).forEach(add);
   names.filter(n => n.includes(q)).forEach(add);
+  names.filter(n => als(n).some(a => a.includes(q))).forEach(add);
   Object.entries(ALIASES).forEach(([alias, targets]) => {
-    if (alias.includes(q) || q.includes(alias)) targets.forEach(add);
+    if (alias === q || alias.includes(q) || q.includes(alias)) targets.forEach(add);
   });
   return hits.slice(0, 12);
 }
@@ -227,7 +233,8 @@ function pick(name, from, btn) {
   $("step2").hidden = false; $("picked").textContent = cur.picked;
   const th = foodThumb(keyName);
   if (th) { $("pickThumb").src = th; $("pickThumb").hidden = false; } else { $("pickThumb").hidden = true; }
-  $("foodSource").textContent = custom[keyName] ? "Source: Your custom food" : (foods.model && foods.model[keyName] ? "Source: Dish avg (IFCT/USDA est.)" : "Source: IFCT / USDA avg");
+  const srcTag = custom[keyName] ? "Custom food" : ((f.cat ? f.cat + " · " : "") + (f.src || "IFCT / USDA") + (f.ver === "verified" ? " ✓" : " (est.)"));
+  $("foodSource").textContent = srcTag;
   $("teach").parentElement.hidden = !cur.emb || from === "yours";
   const lw = lastWeights[keyName];
   $("grams").value = lw ? lw : "";
@@ -263,7 +270,7 @@ function calc() {
   const f = cur && cur.picked && allFoods()[cur.picked], g = num($("grams").value);
   $("save").disabled = !(f && g > 0);
   $("saveNext").disabled = !(f && g > 0);
-  $("result").textContent = f && g > 0 ? Math.round(f.k * g / 100) + " kcal · P " + Math.round(f.p * g / 100) + " g · C " + Math.round(f.c * g / 100) + " g · F " + Math.round(f.f * g / 100) + " g" : (f ? f.k + " kcal per 100 g. Enter the grams." : "");
+  $("result").textContent = f && g > 0 ? Math.round(f.k * g / 100) + " kcal · P " + r1(f.p * g / 100) + " g · C " + r1(f.c * g / 100) + " g · F " + r1(f.f * g / 100) + " g" : (f ? f.k + " kcal per 100 g. Enter grams" + (f.pc > 0 ? " or pieces." : ".") : "");
 }
 $("grams").oninput = () => {
   const f = cur && cur.picked && allFoods()[cur.picked];
@@ -278,7 +285,7 @@ $("pieces").oninput = () => {
 
 function saveEntry(keepLogging) {
   const f = allFoods()[cur.picked], g = num($("grams").value); if (!f || !g) return;
-  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, name: cur.picked, g, kcal: Math.round(f.k * g / 100), p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100 };
+  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, name: cur.picked, g, kcal: f.k * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100 };
   logs.push(e); if (!store("pl.log", logs)) { logs.pop(); return }
   lastWeights[cur.picked] = g; store("pl.weights", lastWeights);
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
@@ -341,7 +348,7 @@ function render() {
     body.append(
       el("div", e.meal, "meal-top"),
       el("div", e.name, "meal-name"),
-      el("div", e.kcal + " kcal · " + e.g + " g · P: " + r1(e.p) + "g · C: " + r1(e.c) + "g · F: " + r1(e.f) + "g", "meal-macros")
+      el("div", Math.round(e.kcal) + " kcal · " + e.g + " g · P: " + r1(e.p) + "g · C: " + r1(e.c) + "g · F: " + r1(e.f) + "g", "meal-macros")
     );
     const x = el("button", "Remove", "rm-btn");
     x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() };
@@ -543,10 +550,16 @@ $("saveComboBtn").onclick = () => {
 function renderCustom() {
   const entries = Object.entries(custom).sort((a, b) => a[0].localeCompare(b[0]));
   $("customlist").replaceChildren(...(entries.length ? entries.map(([n, v]) => {
-    const r = el("div", null, "meal-card"), d = el("div", null, "meal-body"), x = el("button", "Remove", "rm-btn");
+    const r = el("div", null, "meal-card"), d = el("div", null, "meal-body");
+    const editBtn = el("button", "Edit", "pill-btn");
+    editBtn.onclick = () => {
+      $("cname").value = n; $("ckcal").value = v.k; $("cp").value = v.p; $("cc").value = v.c; $("cf").value = v.f;
+      $("cname").focus(); say("Editing " + n + ". Update values and tap Add.");
+    };
+    const x = el("button", "Remove", "rm-btn");
     d.append(el("div", n, "meal-name"), el("div", Math.round(v.k) + " kcal · P: " + r1(v.p) + "g · C: " + r1(v.c) + "g · F: " + r1(v.f) + "g per 100 g", "meal-macros"));
     x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } delete custom[n]; store("pl.custom", custom); fillList(); say("Removed " + n + ".") };
-    r.append(d, x); return r;
+    r.append(d, editBtn, x); return r;
   }) : [el("p", "No custom foods added yet.", "mute")]));
 }
 $("cadd").onclick = () => {

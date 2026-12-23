@@ -4,528 +4,938 @@
 "k": 95,
 "p": 2.5,
 "c": 11,
-"f": 4.5
+"f": 4.5,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "aloo methi": {
 "k": 110,
 "p": 2.5,
 "c": 13,
-"f": 5
+"f": 5,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "aloo mutter": {
 "k": 105,
 "p": 3.5,
 "c": 13,
-"f": 4.5
+"f": 4.5,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "aloo paratha": {
 "k": 260,
 "p": 6,
 "c": 37,
 "f": 10,
-"pc": 100
+"pc": 100,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "amritsari kulcha": {
 "k": 290,
 "p": 7,
 "c": 46,
 "f": 8.5,
-"pc": 110
+"pc": 110,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "anda curry": {
 "k": 125,
 "p": 7,
 "c": 5,
-"f": 9
+"f": 9,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "balushahi": {
 "k": 440,
 "p": 5,
 "c": 55,
 "f": 22,
-"pc": 45
+"pc": 45,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "banana chips": {
 "k": 519,
 "p": 2,
 "c": 58,
-"f": 34
+"f": 34,
+"cat": "Fruits",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "besan laddu": {
 "k": 480,
 "p": 9,
 "c": 52,
 "f": 27,
-"pc": 35
+"pc": 35,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "bhindi masala": {
 "k": 90,
 "p": 2.5,
 "c": 8,
-"f": 5.5
+"f": 5.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "biryani": {
 "k": 170,
 "p": 7,
 "c": 22,
-"f": 6
+"f": 6,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "boondi laddu": {
 "k": 420,
 "p": 5,
 "c": 60,
 "f": 18,
-"pc": 40
+"pc": 40,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chaas": {
 "k": 25,
 "p": 1.5,
 "c": 2.5,
-"f": 1
+"f": 1,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chana masala": {
 "k": 150,
 "p": 6,
 "c": 19,
-"f": 5.5
+"f": 5.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chapati": {
 "k": 300,
 "p": 9,
 "c": 50,
 "f": 7,
-"pc": 35
+"pc": 35,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [
+"roti",
+"chapatti",
+"rotli",
+"wheat roti"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chicken pizza": {
 "k": 260,
 "p": 12,
 "c": 30,
 "f": 10,
-"pc": 110
+"pc": 110,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chicken wings": {
 "k": 290,
 "p": 22,
 "c": 5,
 "f": 20,
-"pc": 35
+"pc": 35,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chikki": {
 "k": 480,
 "p": 12,
 "c": 60,
 "f": 22,
-"pc": 25
+"pc": 25,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chivda": {
 "k": 450,
 "p": 8,
 "c": 55,
-"f": 22
+"f": 22,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "chole bhature": {
 "k": 270,
 "p": 7,
 "c": 33,
 "f": 12,
-"pc": 250
+"pc": 250,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "dabeli": {
 "k": 250,
 "p": 6,
 "c": 38,
 "f": 8,
-"pc": 110
+"pc": 110,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "dal khichdi": {
 "k": 120,
 "p": 5,
 "c": 19,
-"f": 2.5
+"f": 2.5,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "dhokla": {
 "k": 160,
 "p": 6,
 "c": 25,
 "f": 4,
-"pc": 40
+"pc": 40,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "falooda": {
 "k": 150,
 "p": 3,
 "c": 26,
-"f": 4
+"f": 4,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "fish curry": {
 "k": 120,
 "p": 12,
 "c": 4,
-"f": 6.5
+"f": 6.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "gajar ka halwa": {
 "k": 190,
 "p": 4,
 "c": 27,
-"f": 7.5
+"f": 7.5,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "garlic bread": {
 "k": 350,
 "p": 8,
 "c": 44,
 "f": 15,
-"pc": 45
+"pc": 45,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "garlic naan": {
 "k": 310,
 "p": 9,
 "c": 50,
 "f": 8,
-"pc": 90
+"pc": 90,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "ghevar": {
 "k": 450,
 "p": 5,
 "c": 60,
 "f": 22,
-"pc": 100
+"pc": 100,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "grilled sandwich": {
 "k": 250,
 "p": 9,
 "c": 30,
 "f": 10,
-"pc": 140
+"pc": 140,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "gujhia": {
 "k": 430,
 "p": 6,
 "c": 58,
 "f": 20,
-"pc": 45
+"pc": 45,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "gulab jamun": {
 "k": 330,
 "p": 5,
 "c": 50,
 "f": 13,
-"pc": 45
+"pc": 45,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "hara bhara kabab": {
 "k": 190,
 "p": 6,
 "c": 18,
 "f": 10,
-"pc": 35
+"pc": 35,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "idiyappam": {
 "k": 145,
 "p": 3,
 "c": 31,
 "f": 1,
-"pc": 50
+"pc": 50,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "idli": {
 "k": 140,
 "p": 4,
 "c": 29,
 "f": 0.8,
-"pc": 40
+"pc": 40,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [
+"idly"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "jalebi": {
 "k": 390,
 "p": 3,
 "c": 65,
 "f": 13,
-"pc": 30
+"pc": 30,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "kaju katli": {
 "k": 480,
 "p": 10,
 "c": 60,
 "f": 22,
-"pc": 20
+"pc": 20,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "khakhra": {
 "k": 400,
 "p": 12,
 "c": 62,
 "f": 10,
-"pc": 20
+"pc": 20,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "kheer": {
 "k": 140,
 "p": 4,
 "c": 20,
-"f": 5
+"f": 5,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "kulfi": {
 "k": 190,
 "p": 5,
 "c": 22,
 "f": 9,
-"pc": 70
+"pc": 70,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "margherita pizza": {
 "k": 250,
 "p": 11,
 "c": 31,
 "f": 9,
-"pc": 100
+"pc": 100,
+"cat": "International foods",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "masala dosa": {
 "k": 190,
 "p": 4,
 "c": 27,
 "f": 7,
-"pc": 150
+"pc": 150,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [
+"masala dose",
+"masala dosai"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "masala papad": {
 "k": 280,
 "p": 12,
 "c": 30,
 "f": 12,
-"pc": 30
+"pc": 30,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "medu vada": {
 "k": 270,
 "p": 8,
 "c": 26,
 "f": 15,
-"pc": 50
+"pc": 50,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "misal pav": {
 "k": 180,
 "p": 6,
 "c": 25,
-"f": 6
+"f": 6,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "modak": {
 "k": 240,
 "p": 3,
 "c": 40,
 "f": 8,
-"pc": 35
+"pc": 35,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "moong dal halwa": {
 "k": 400,
 "p": 8,
 "c": 45,
-"f": 22
+"f": 22,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "murukku": {
 "k": 500,
 "p": 9,
 "c": 55,
-"f": 28
+"f": 28,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "mysore pak": {
 "k": 540,
 "p": 8,
 "c": 50,
 "f": 35,
-"pc": 35
+"pc": 35,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "navratan korma": {
 "k": 150,
 "p": 4,
 "c": 11,
-"f": 10
+"f": 10,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "neer dosa": {
 "k": 140,
 "p": 2.5,
 "c": 29,
 "f": 1,
-"pc": 60
+"pc": 60,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "onion pakoda": {
 "k": 330,
 "p": 7,
 "c": 32,
 "f": 19,
-"pc": 20
+"pc": 20,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "palak paneer": {
 "k": 135,
 "p": 6,
 "c": 6,
-"f": 10
+"f": 10,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "paneer masala": {
 "k": 170,
 "p": 8,
 "c": 7,
-"f": 12
+"f": 12,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "paneer pizza": {
 "k": 270,
 "p": 12,
 "c": 30,
 "f": 11,
-"pc": 110
+"pc": 110,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "pani puri": {
 "k": 190,
 "p": 3,
 "c": 30,
 "f": 6,
-"pc": 25
+"pc": 25,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "paniyaram": {
 "k": 190,
 "p": 5,
 "c": 30,
 "f": 5.5,
-"pc": 25
+"pc": 25,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "papdi chaat": {
 "k": 200,
 "p": 5,
 "c": 26,
-"f": 9
+"f": 9,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "patrode": {
 "k": 150,
 "p": 4,
 "c": 20,
 "f": 6,
-"pc": 50
+"pc": 50,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "pav bhaji": {
 "k": 150,
 "p": 4,
 "c": 22,
-"f": 5.5
+"f": 5.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "pepperoni pizza": {
 "k": 280,
 "p": 12,
 "c": 30,
 "f": 12,
-"pc": 110
+"pc": 110,
+"cat": "International foods",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "phirni": {
 "k": 150,
 "p": 4,
 "c": 22,
-"f": 5
+"f": 5,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "poha": {
 "k": 140,
 "p": 3,
 "c": 25,
-"f": 3
+"f": 3,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "pongal": {
 "k": 150,
 "p": 4,
 "c": 24,
-"f": 4
+"f": 4,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "puri bhaji": {
 "k": 260,
 "p": 5,
 "c": 32,
-"f": 12
+"f": 12,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "rajma chawal": {
 "k": 135,
 "p": 4.5,
 "c": 24,
-"f": 2.5
+"f": 2.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "rasgulla": {
 "k": 180,
 "p": 4,
 "c": 38,
 "f": 1,
-"pc": 50
+"pc": 50,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "rava dosa": {
 "k": 200,
 "p": 4,
 "c": 28,
 "f": 8,
-"pc": 120
+"pc": 120,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "sabudana khichdi": {
 "k": 190,
 "p": 3,
 "c": 32,
-"f": 6
+"f": 6,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "sabudana vada": {
 "k": 280,
 "p": 3,
 "c": 40,
 "f": 12,
-"pc": 50
+"pc": 50,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "samosa": {
 "k": 260,
 "p": 5,
 "c": 28,
 "f": 15,
-"pc": 80
+"pc": 80,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "seekh kebab": {
 "k": 230,
 "p": 18,
 "c": 4,
 "f": 16,
-"pc": 60
+"pc": 60,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "set dosa": {
 "k": 170,
 "p": 3,
 "c": 30,
 "f": 3.5,
-"pc": 70
+"pc": 70,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "sev puri": {
 "k": 230,
 "p": 5,
 "c": 30,
-"f": 10
+"f": 10,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "solkadhi": {
 "k": 50,
 "p": 1,
 "c": 4,
-"f": 3.5
+"f": 3.5,
+"cat": "Drinks",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "steamed momo": {
 "k": 170,
 "p": 8,
 "c": 25,
 "f": 4,
-"pc": 30
+"pc": 30,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "thali": {
 "k": 150,
 "p": 5,
 "c": 22,
-"f": 5
+"f": 5,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "thukpa": {
 "k": 80,
 "p": 5,
 "c": 12,
-"f": 1.5
+"f": 1.5,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "uttapam": {
 "k": 170,
 "p": 5,
 "c": 26,
 "f": 5,
-"pc": 120
+"pc": 120,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 },
 "vada pav": {
 "k": 250,
 "p": 6,
 "c": 35,
 "f": 10,
-"pc": 130
+"pc": 130,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 }
 },
 "extra": {
@@ -533,656 +943,1998 @@
 "k": 110,
 "p": 6,
 "c": 15,
-"f": 2.5
+"f": 2.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"pappu",
+"bele",
+"paruppu",
+"tadka dal"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "white rice (cooked)": {
 "k": 130,
 "p": 2.7,
 "c": 28,
-"f": 0.3
+"f": 0.3,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [
+"annam",
+"chawal",
+"bhat",
+"sadam",
+"anna",
+"cooked rice"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "brown rice (cooked)": {
 "k": 112,
 "p": 2.6,
 "c": 23,
-"f": 0.9
-},
-"roti": {
-"k": 300,
-"p": 9,
-"c": 50,
-"f": 7,
-"pc": 35
+"f": 0.9,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [
+"brown chawal",
+"brown annam"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "plain paratha": {
 "k": 320,
 "p": 7,
 "c": 45,
 "f": 12,
-"pc": 70
+"pc": 70,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "sambar": {
 "k": 60,
 "p": 3,
 "c": 9,
-"f": 1.5
+"f": 1.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"sambhar"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "upma": {
 "k": 150,
 "p": 3,
 "c": 24,
-"f": 5
+"f": 5,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "curd": {
 "k": 60,
 "p": 3.5,
 "c": 4.7,
-"f": 3.3
+"f": 3.3,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [
+"dahi",
+"perugu",
+"mosaru",
+"thayir",
+"yogurt"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "raita": {
 "k": 55,
 "p": 3,
 "c": 5,
-"f": 2.5
+"f": 2.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "lassi (sweet)": {
 "k": 70,
 "p": 3,
 "c": 10,
-"f": 2
+"f": 2,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "chicken curry": {
 "k": 150,
 "p": 14,
 "c": 4,
-"f": 9
+"f": 9,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"kodi kura",
+"kozhi curry"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "egg (boiled)": {
 "k": 155,
 "p": 13,
 "c": 1.1,
 "f": 11,
-"pc": 50
+"pc": 50,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [
+"anda",
+"guddu",
+"motte",
+"muttai",
+"boiled egg"
+],
+"src": "USDA",
+"ver": "verified"
 },
 "omelette": {
 "k": 154,
 "p": 11,
 "c": 0.6,
 "f": 12,
-"pc": 65
+"pc": 65,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "egg bhurji": {
 "k": 165,
 "p": 11,
 "c": 3,
-"f": 12
+"f": 12,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "paneer (raw)": {
 "k": 265,
 "p": 18,
 "c": 1.2,
-"f": 21
+"f": 21,
+"cat": "Dairy",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "banana": {
 "k": 89,
 "p": 1.1,
 "c": 23,
 "f": 0.3,
-"pc": 110
+"pc": 110,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [
+"kela",
+"aratipandu",
+"balehannu",
+"vazhaipazham"
+],
+"src": "USDA",
+"ver": "verified"
 },
 "apple": {
 "k": 52,
 "p": 0.3,
 "c": 14,
 "f": 0.2,
-"pc": 150
+"pc": 150,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [
+"seb",
+"sೇbu"
+],
+"src": "USDA",
+"ver": "verified"
 },
 "milk (whole)": {
 "k": 60,
 "p": 3.2,
 "c": 5,
-"f": 3.3
+"f": 3.3,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [
+"doodh",
+"paalu",
+"haalu",
+"milk"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "sprouts (moong)": {
 "k": 30,
 "p": 3,
 "c": 6,
-"f": 0.2
+"f": 0.2,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "peanuts (roasted)": {
 "k": 590,
 "p": 26,
 "c": 16,
-"f": 50
+"f": 50,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "oats (cooked)": {
 "k": 70,
 "p": 2.5,
 "c": 12,
-"f": 1.5
+"f": 1.5,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "bread (white)": {
 "k": 265,
 "p": 9,
 "c": 49,
 "f": 3.2,
-"pc": 28
+"pc": 28,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "ghee": {
 "k": 900,
 "p": 0,
 "c": 0,
-"f": 100
+"f": 100,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [
+"neyyi",
+"tuppa",
+"nei"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "sugar": {
 "k": 400,
 "p": 0,
 "c": 100,
-"f": 0
+"f": 0,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "toor dal (cooked)": {
 "k": 105,
 "p": 6.2,
 "c": 17,
-"f": 1.2
+"f": 1.2,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"kandi pappu",
+"togari bele",
+"tuvaram paruppu"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "moong dal (cooked)": {
 "k": 98,
 "p": 6.5,
 "c": 16,
-"f": 0.8
+"f": 0.8,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"pesarapappu",
+"hesaru bele",
+"pasi paruppu"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "masoor dal (cooked)": {
 "k": 102,
 "p": 6.8,
 "c": 17,
-"f": 0.6
+"f": 0.6,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "chana dal (cooked)": {
 "k": 125,
 "p": 7.5,
 "c": 20,
-"f": 1.8
+"f": 1.8,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "rajma (cooked)": {
 "k": 127,
 "p": 8.7,
 "c": 22.8,
-"f": 0.5
+"f": 0.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "chole (cooked)": {
 "k": 164,
 "p": 8.9,
 "c": 27.4,
-"f": 2.6
+"f": 2.6,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "jeera rice (cooked)": {
 "k": 160,
 "p": 3.0,
 "c": 29,
-"f": 3.5
+"f": 3.5,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "phulka (no ghee)": {
 "k": 265,
 "p": 8.5,
 "c": 52,
 "f": 2.0,
-"pc": 30
+"pc": 30,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [
+"dry roti",
+"phulka"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "roti (with ghee)": {
 "k": 315,
 "p": 8.5,
 "c": 49,
 "f": 9.5,
-"pc": 38
+"pc": 38,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "jowar bhakri": {
 "k": 250,
 "p": 7.2,
 "c": 52,
 "f": 1.4,
-"pc": 70
+"pc": 70,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "bajra bhakri": {
 "k": 260,
 "p": 7.8,
 "c": 49,
 "f": 3.5,
-"pc": 70
+"pc": 70,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "ragi mudde": {
 "k": 120,
 "p": 2.6,
 "c": 26,
 "f": 0.5,
-"pc": 150
+"pc": 150,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "tea (with milk & sugar)": {
 "k": 42,
 "p": 1.4,
 "c": 6.2,
-"f": 1.3
+"f": 1.3,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [
+"chai",
+"tea"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "tea (without sugar)": {
 "k": 24,
 "p": 1.4,
 "c": 1.8,
-"f": 1.3
+"f": 1.3,
+"cat": "Drinks",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "black coffee": {
 "k": 2,
 "p": 0.2,
 "c": 0.3,
-"f": 0.0
+"f": 0.0,
+"cat": "Drinks",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "coffee (with milk & sugar)": {
 "k": 48,
 "p": 1.6,
 "c": 6.8,
-"f": 1.5
+"f": 1.5,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [
+"filter coffee",
+"coffee"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "coconut water": {
 "k": 19,
 "p": 0.7,
 "c": 3.7,
-"f": 0.2
+"f": 0.2,
+"cat": "Drinks",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "buttermilk (plain)": {
 "k": 22,
 "p": 1.4,
 "c": 2.2,
-"f": 0.8
+"f": 0.8,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "milk (toned)": {
 "k": 58,
 "p": 3.1,
 "c": 4.8,
-"f": 3.0
+"f": 3.0,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "milk (skim)": {
 "k": 35,
 "p": 3.4,
 "c": 5.0,
-"f": 0.2
+"f": 0.2,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "chicken breast (cooked)": {
 "k": 165,
 "p": 31.0,
 "c": 0.0,
-"f": 3.6
+"f": 3.6,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "chicken tikka": {
 "k": 185,
 "p": 25.0,
 "c": 4.0,
-"f": 7.5
+"f": 7.5,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "mutton curry": {
 "k": 210,
 "p": 17.0,
 "c": 4.0,
-"f": 14.0
+"f": 14.0,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "fish (grilled / pan-fried)": {
 "k": 160,
 "p": 22.0,
 "c": 1.0,
-"f": 7.5
+"f": 7.5,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "paneer bhurji": {
 "k": 245,
 "p": 14.0,
 "c": 5.0,
-"f": 19.0
+"f": 19.0,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "tofu": {
 "k": 76,
 "p": 8.0,
 "c": 1.9,
-"f": 4.8
+"f": 4.8,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "soya chunks (boiled)": {
 "k": 115,
 "p": 17.5,
 "c": 11.0,
-"f": 0.2
+"f": 0.2,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "mixed veg sabzi": {
 "k": 85,
 "p": 2.5,
 "c": 10.0,
-"f": 4.0
+"f": 4.0,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "cabbage sabzi": {
 "k": 70,
 "p": 2.0,
 "c": 7.5,
-"f": 3.5
+"f": 3.5,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "lauki sabzi": {
 "k": 55,
 "p": 1.5,
 "c": 6.0,
-"f": 2.8
+"f": 2.8,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "palak sabzi (spinach)": {
 "k": 65,
 "p": 3.2,
 "c": 5.0,
-"f": 3.5
+"f": 3.5,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "potato (boiled)": {
 "k": 87,
 "p": 1.9,
 "c": 20.1,
 "f": 0.1,
-"pc": 120
+"pc": 120,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "sweet potato (boiled)": {
 "k": 76,
 "p": 1.4,
 "c": 17.7,
 "f": 0.1,
-"pc": 130
+"pc": 130,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "mango": {
 "k": 60,
 "p": 0.8,
 "c": 15.0,
 "f": 0.4,
-"pc": 180
+"pc": 180,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "papaya": {
 "k": 43,
 "p": 0.5,
 "c": 10.8,
-"f": 0.3
+"f": 0.3,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "guava": {
 "k": 68,
 "p": 2.6,
 "c": 14.3,
 "f": 1.0,
-"pc": 120
+"pc": 120,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "watermelon": {
 "k": 30,
 "p": 0.6,
 "c": 7.6,
-"f": 0.2
+"f": 0.2,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "pomegranate": {
 "k": 83,
 "p": 1.7,
 "c": 18.7,
-"f": 1.2
+"f": 1.2,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "orange": {
 "k": 47,
 "p": 0.9,
 "c": 11.8,
 "f": 0.1,
-"pc": 130
+"pc": 130,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "grapes": {
 "k": 69,
 "p": 0.7,
 "c": 18.1,
-"f": 0.2
+"f": 0.2,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "dates (khajoor)": {
 "k": 277,
 "p": 1.8,
 "c": 75.0,
 "f": 0.2,
-"pc": 8
+"pc": 8,
+"cat": "Fruits",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "almonds": {
 "k": 579,
 "p": 21.2,
 "c": 21.6,
 "f": 49.9,
-"pc": 1.2
+"pc": 1.2,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "walnuts": {
 "k": 654,
 "p": 15.2,
 "c": 13.7,
 "f": 65.2,
-"pc": 4
+"pc": 4,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "cashews": {
 "k": 553,
 "p": 18.2,
 "c": 30.2,
 "f": 43.8,
-"pc": 1.5
+"pc": 1.5,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "raisins": {
 "k": 299,
 "p": 3.1,
 "c": 79.2,
-"f": 0.5
+"f": 0.5,
+"cat": "Fruits",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "chia seeds": {
 "k": 486,
 "p": 16.5,
 "c": 42.1,
-"f": 30.7
+"f": 30.7,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "peanut butter": {
 "k": 588,
 "p": 25.0,
 "c": 20.0,
-"f": 50.0
+"f": 50.0,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "whey protein (powder)": {
 "k": 390,
 "p": 78.0,
 "c": 8.0,
 "f": 5.0,
-"pc": 30
+"pc": 30,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "oats (raw)": {
 "k": 389,
 "p": 16.9,
 "c": 66.3,
-"f": 6.9
+"f": 6.9,
+"cat": "Rice & grains",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "bread (brown / whole wheat)": {
 "k": 247,
 "p": 12.0,
 "c": 43.0,
 "f": 3.4,
-"pc": 30
+"pc": 30,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "butter": {
 "k": 717,
 "p": 0.9,
 "c": 0.1,
-"f": 81.1
+"f": 81.1,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "honey": {
 "k": 304,
 "p": 0.3,
 "c": 82.4,
-"f": 0.0
+"f": 0.0,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "jaggery (gud)": {
 "k": 383,
 "p": 0.4,
 "c": 95.0,
-"f": 0.1
+"f": 0.1,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [
+"gud",
+"bellam",
+"bella",
+"vellam"
+],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "pumpkin seeds": {
 "k": 559,
 "p": 30.2,
 "c": 10.7,
-"f": 49.0
+"f": 49.0,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "sunflower seeds": {
 "k": 584,
 "p": 20.8,
 "c": 20.0,
-"f": 51.5
+"f": 51.5,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "flax seeds": {
 "k": 534,
 "p": 18.3,
 "c": 28.9,
-"f": 42.2
+"f": 42.2,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "sesame seeds (til)": {
 "k": 573,
 "p": 17.7,
 "c": 23.4,
-"f": 49.7
+"f": 49.7,
+"cat": "Snacks & street food",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "watermelon seeds": {
 "k": 557,
 "p": 28.3,
 "c": 15.3,
-"f": 47.4
+"f": 47.4,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "pistachios": {
 "k": 560,
 "p": 20.2,
 "c": 27.2,
 "f": 45.3,
-"pc": 0.7
+"pc": 0.7,
+"cat": "Additional regional Indian foods",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "hazelnuts": {
 "k": 628,
 "p": 15.0,
 "c": 16.7,
 "f": 60.8,
-"pc": 1.4
+"pc": 1.4,
+"cat": "Additional regional Indian foods",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "brazil nuts": {
 "k": 659,
 "p": 14.3,
 "c": 11.7,
 "f": 67.1,
-"pc": 5
+"pc": 5,
+"cat": "Additional regional Indian foods",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "macadamia nuts": {
 "k": 718,
 "p": 7.9,
 "c": 13.8,
 "f": 75.8,
-"pc": 2.5
+"pc": 2.5,
+"cat": "Additional regional Indian foods",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "pecans": {
 "k": 691,
 "p": 9.2,
 "c": 13.9,
 "f": 72.0,
-"pc": 1.5
+"pc": 1.5,
+"cat": "Additional regional Indian foods",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "pine nuts": {
 "k": 673,
 "p": 13.7,
 "c": 13.1,
-"f": 68.4
+"f": 68.4,
+"cat": "Additional regional Indian foods",
+"state": "raw",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "dried figs (anjeer)": {
 "k": 249,
 "p": 3.3,
 "c": 63.9,
 "f": 0.9,
-"pc": 15
+"pc": 15,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "dried apricots": {
 "k": 241,
 "p": 3.4,
 "c": 62.6,
 "f": 0.5,
-"pc": 7
+"pc": 7,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "prunes (dried plums)": {
 "k": 240,
 "p": 2.2,
 "c": 63.9,
 "f": 0.4,
-"pc": 9.5
+"pc": 9.5,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "dried cranberries": {
 "k": 308,
 "p": 0.2,
 "c": 82.8,
-"f": 1.1
+"f": 1.1,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "makhana (fox nuts, roasted)": {
 "k": 347,
 "p": 9.7,
 "c": 76.9,
-"f": 0.1
+"f": 0.1,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "creatine monohydrate": {
 "k": 0,
 "p": 0.0,
 "c": 0.0,
 "f": 0.0,
-"pc": 5
+"pc": 5,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "greek yogurt (plain)": {
 "k": 59,
 "p": 10.0,
 "c": 3.6,
-"f": 0.4
+"f": 0.4,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "egg whites (boiled)": {
 "k": 52,
 "p": 10.9,
 "c": 0.7,
 "f": 0.2,
-"pc": 33
+"pc": 33,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "casein protein (powder)": {
 "k": 370,
 "p": 76.0,
 "c": 6.0,
 "f": 3.0,
-"pc": 30
+"pc": 30,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "olive oil": {
 "k": 884,
 "p": 0.0,
 "c": 0.0,
 "f": 100.0,
-"pc": 14
+"pc": 14,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "coconut oil": {
 "k": 862,
 "p": 0.0,
 "c": 0.0,
 "f": 100.0,
-"pc": 14
+"pc": 14,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "almond butter": {
 "k": 614,
 "p": 21.0,
 "c": 18.8,
-"f": 55.5
+"f": 55.5,
+"cat": "Dairy",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "quinoa (cooked)": {
 "k": 120,
 "p": 4.4,
 "c": 21.3,
-"f": 1.9
+"f": 1.9,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [],
+"src": "IFCT / USDA",
+"ver": "needs_verification"
 },
 "sweet corn (boiled)": {
 "k": 96,
 "p": 3.4,
 "c": 21.0,
-"f": 1.5
+"f": 1.5,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
 },
 "avocado": {
 "k": 160,
 "p": 2.0,
 "c": 8.5,
 "f": 14.7,
-"pc": 150
+"pc": 150,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [],
+"src": "USDA",
+"ver": "verified"
+},
+"white rice (raw)": {
+"k": 365,
+"p": 7.1,
+"c": 80.0,
+"f": 0.7,
+"cat": "Rice & grains",
+"state": "raw",
+"aliases": [
+"raw rice",
+"biyyam",
+"akki",
+"arisi",
+"kachcha chawal"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"brown rice (raw)": {
+"k": 370,
+"p": 7.9,
+"c": 77.2,
+"f": 2.9,
+"cat": "Rice & grains",
+"state": "raw",
+"aliases": [
+"raw brown rice"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"foxtail millet (cooked)": {
+"k": 119,
+"p": 3.5,
+"c": 23.0,
+"f": 1.2,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [
+"korralu",
+"korra annam",
+"navane",
+"thinai"
+],
+"src": "IFCT 2017",
+"ver": "verified"
+},
+"lemon rice (chitranna)": {
+"k": 168,
+"p": 3.2,
+"c": 28.0,
+"f": 4.8,
+"cat": "Rice & grains",
+"state": "prepared",
+"aliases": [
+"chitranna",
+"nimmakaya pulihora",
+"elumichai sadam"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"tamarind rice (pulihora)": {
+"k": 175,
+"p": 3.4,
+"c": 29.0,
+"f": 5.0,
+"cat": "Rice & grains",
+"state": "prepared",
+"aliases": [
+"pulihora",
+"puliyogare",
+"puliyodharai"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"curd rice": {
+"k": 115,
+"p": 3.2,
+"c": 18.5,
+"f": 3.0,
+"cat": "Rice & grains",
+"state": "prepared",
+"aliases": [
+"perugu annam",
+"daddojanam",
+"mosaranna",
+"thayir sadam",
+"dahi chawal"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"bisi bele bath": {
+"k": 142,
+"p": 4.5,
+"c": 21.0,
+"f": 4.2,
+"cat": "Rice & grains",
+"state": "prepared",
+"aliases": [
+"bisibelebath",
+"sambar rice"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"vermicelli upma (semiya)": {
+"k": 145,
+"p": 3.5,
+"c": 25.0,
+"f": 3.5,
+"cat": "Rice & grains",
+"state": "cooked",
+"aliases": [
+"semiya upma",
+"shavige bath",
+"sevai upma"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"tandoori roti": {
+"k": 260,
+"p": 8.5,
+"c": 51.0,
+"f": 2.2,
+"pc": 45,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [
+"tandoor roti"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "verified"
+},
+"poori (plain)": {
+"k": 345,
+"p": 7.5,
+"c": 44.0,
+"f": 15.5,
+"pc": 30,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [
+"puri"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"akki rotti": {
+"k": 215,
+"p": 4.2,
+"c": 38.0,
+"f": 4.8,
+"pc": 75,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [
+"rice roti",
+"biyappindi rotti"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"ragi rotti": {
+"k": 205,
+"p": 4.8,
+"c": 37.0,
+"f": 4.2,
+"pc": 75,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [
+"ragi roti"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"thepla": {
+"k": 285,
+"p": 7.0,
+"c": 42.0,
+"f": 10.0,
+"pc": 40,
+"cat": "Indian breads",
+"state": "cooked",
+"aliases": [
+"methi thepla"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"plain dosa": {
+"k": 168,
+"p": 3.9,
+"c": 28.5,
+"f": 4.2,
+"pc": 90,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [
+"sada dosa",
+"dose",
+"dosai",
+"attu"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "verified"
+},
+"pesarattu": {
+"k": 155,
+"p": 7.5,
+"c": 22.0,
+"f": 4.0,
+"pc": 100,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [
+"moong dal dosa",
+"green gram dosa"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "verified"
+},
+"rava idli": {
+"k": 165,
+"p": 4.2,
+"c": 27.0,
+"f": 4.5,
+"pc": 55,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [
+"suji idli"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"appam": {
+"k": 152,
+"p": 3.0,
+"c": 30.0,
+"f": 2.2,
+"pc": 55,
+"cat": "South Indian breakfast",
+"state": "cooked",
+"aliases": [
+"palappam"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"rasam": {
+"k": 32,
+"p": 1.2,
+"c": 5.0,
+"f": 0.8,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"charu",
+"saaru"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"palak dal": {
+"k": 92,
+"p": 5.5,
+"c": 12.5,
+"f": 2.2,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"palakura pappu",
+"spinach dal",
+"keerai kootu"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"gongura pappu": {
+"k": 102,
+"p": 5.8,
+"c": 14.5,
+"f": 2.4,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"sorrel dal"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"gutti vankaya curry": {
+"k": 135,
+"p": 3.2,
+"c": 11.0,
+"f": 8.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"stuffed brinjal",
+"ennegayi",
+"bharwa baingan"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"butter chicken": {
+"k": 185,
+"p": 14.5,
+"c": 6.0,
+"f": 11.5,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"murgh makhani"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"avial": {
+"k": 105,
+"p": 2.5,
+"c": 11.0,
+"f": 5.8,
+"cat": "Curries & dals",
+"state": "cooked",
+"aliases": [
+"aviyal"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"tomato (raw)": {
+"k": 18,
+"p": 0.9,
+"c": 3.9,
+"f": 0.2,
+"pc": 120,
+"cat": "Vegetables",
+"state": "raw",
+"aliases": [
+"tamatar",
+"tomatoes"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"onion (raw)": {
+"k": 40,
+"p": 1.1,
+"c": 9.3,
+"f": 0.1,
+"pc": 110,
+"cat": "Vegetables",
+"state": "raw",
+"aliases": [
+"pyaz",
+"ullipaya",
+"eerulli",
+"vengayam"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"cucumber (raw)": {
+"k": 15,
+"p": 0.7,
+"c": 3.6,
+"f": 0.1,
+"pc": 150,
+"cat": "Vegetables",
+"state": "raw",
+"aliases": [
+"kheera",
+"dosakaya",
+"southekayi",
+"vellari"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"carrot (raw)": {
+"k": 41,
+"p": 0.9,
+"c": 9.6,
+"f": 0.2,
+"pc": 60,
+"cat": "Vegetables",
+"state": "raw",
+"aliases": [
+"gajar",
+"gajjara"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"broccoli (cooked)": {
+"k": 35,
+"p": 2.4,
+"c": 7.2,
+"f": 0.4,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [
+"steamed broccoli"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"green peas (boiled)": {
+"k": 84,
+"p": 5.4,
+"c": 15.6,
+"f": 0.2,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [
+"matar",
+"batani",
+"pachai pattani"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"beetroot (cooked)": {
+"k": 44,
+"p": 1.7,
+"c": 10.0,
+"f": 0.2,
+"cat": "Vegetables",
+"state": "cooked",
+"aliases": [
+"chukandar"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"pineapple": {
+"k": 50,
+"p": 0.5,
+"c": 13.1,
+"f": 0.1,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [
+"ananas"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"kiwi": {
+"k": 61,
+"p": 1.1,
+"c": 14.7,
+"f": 0.5,
+"pc": 75,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [
+"kiwifruit"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"chikoo (sapota)": {
+"k": 83,
+"p": 0.4,
+"c": 20.0,
+"f": 1.1,
+"pc": 80,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [
+"sapota",
+"sapodilla"
+],
+"src": "IFCT 2017",
+"ver": "verified"
+},
+"muskmelon": {
+"k": 34,
+"p": 0.8,
+"c": 8.2,
+"f": 0.2,
+"cat": "Fruits",
+"state": "raw",
+"aliases": [
+"kharbooja",
+"cantaloupe"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"cheese (cheddar)": {
+"k": 403,
+"p": 24.9,
+"c": 1.3,
+"f": 33.1,
+"pc": 20,
+"cat": "Dairy",
+"state": "packaged",
+"aliases": [
+"cheddar",
+"cheese slice"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"mozzarella cheese": {
+"k": 280,
+"p": 22.2,
+"c": 2.2,
+"f": 19.5,
+"cat": "Dairy",
+"state": "packaged",
+"aliases": [
+"pizza cheese"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"fried egg": {
+"k": 196,
+"p": 13.6,
+"c": 0.8,
+"f": 14.8,
+"pc": 46,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [
+"sunny side up",
+"half fry"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"kala chana (cooked)": {
+"k": 164,
+"p": 8.9,
+"c": 27.4,
+"f": 2.6,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [
+"black chickpeas",
+"senagalu",
+"kadale kalu"
+],
+"src": "IFCT 2017",
+"ver": "verified"
+},
+"green moong (whole, cooked)": {
+"k": 105,
+"p": 7.0,
+"c": 19.2,
+"f": 0.4,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [
+"pesalu",
+"hesaru kalu",
+"pachai payaru",
+"sabut moong"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"salmon (cooked)": {
+"k": 206,
+"p": 22.1,
+"c": 0.0,
+"f": 12.4,
+"cat": "Protein foods",
+"state": "cooked",
+"aliases": [
+"grilled salmon"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"tuna (in water)": {
+"k": 116,
+"p": 25.5,
+"c": 0.0,
+"f": 0.8,
+"cat": "Protein foods",
+"state": "packaged",
+"aliases": [
+"canned tuna"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"punugulu": {
+"k": 235,
+"p": 5.5,
+"c": 32.0,
+"f": 9.5,
+"pc": 20,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [
+"punukulu"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"mirchi bajji": {
+"k": 220,
+"p": 4.5,
+"c": 24.0,
+"f": 11.5,
+"pc": 60,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [
+"chilli pakora",
+"menasinakayi bajji"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"roasted chana": {
+"k": 369,
+"p": 20.5,
+"c": 58.0,
+"f": 5.5,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [
+"bhuna chana",
+"putnalu",
+"pottukadalai"
+],
+"src": "IFCT 2017",
+"ver": "verified"
+},
+"murmura (puffed rice)": {
+"k": 380,
+"p": 7.5,
+"c": 86.0,
+"f": 0.5,
+"cat": "Snacks & street food",
+"state": "prepared",
+"aliases": [
+"pori",
+"borugulu",
+"mandakki"
+],
+"src": "IFCT 2017",
+"ver": "verified"
+},
+"popcorn (air-popped)": {
+"k": 387,
+"p": 12.9,
+"c": 77.8,
+"f": 4.5,
+"cat": "Snacks & street food",
+"state": "cooked",
+"aliases": [
+"plain popcorn"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"nimbu pani (unsweetened)": {
+"k": 8,
+"p": 0.1,
+"c": 2.0,
+"f": 0.0,
+"cat": "Drinks",
+"state": "prepared",
+"aliases": [
+"lemon water",
+"nimmakaya rasam"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"sugarcane juice": {
+"k": 75,
+"p": 0.2,
+"c": 18.5,
+"f": 0.0,
+"cat": "Drinks",
+"state": "raw",
+"aliases": [
+"ganne ka ras",
+"cheruku rasam",
+"kabbu"
+],
+"src": "IFCT 2017",
+"ver": "verified"
+},
+"pasta (cooked)": {
+"k": 158,
+"p": 5.8,
+"c": 30.9,
+"f": 0.9,
+"cat": "International foods",
+"state": "cooked",
+"aliases": [
+"boiled pasta",
+"spaghetti"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"hummus": {
+"k": 166,
+"p": 7.9,
+"c": 14.3,
+"f": 9.6,
+"cat": "International foods",
+"state": "prepared",
+"aliases": [
+"chickpea dip"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"dark chocolate (70%)": {
+"k": 598,
+"p": 7.8,
+"c": 45.9,
+"f": 42.6,
+"pc": 10,
+"cat": "International foods",
+"state": "packaged",
+"aliases": [
+"dark chocolate"
+],
+"src": "USDA",
+"ver": "verified"
+},
+"uggani": {
+"k": 155,
+"p": 3.5,
+"c": 26.0,
+"f": 4.0,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [
+"borugula upma",
+"mandakki oggarane"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
+},
+"mysore bonda": {
+"k": 275,
+"p": 5.5,
+"c": 33.0,
+"f": 13.5,
+"pc": 45,
+"cat": "Additional regional Indian foods",
+"state": "cooked",
+"aliases": [
+"goli baje",
+"mysore bajji"
+],
+"src": "Recipe (IFCT/USDA)",
+"ver": "needs_verification"
 }
 }
 }
