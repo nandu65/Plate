@@ -8,6 +8,8 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.os.Build;
@@ -35,12 +37,18 @@ public class ReminderReceiver extends BroadcastReceiver {
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             PendingIntent pi = PendingIntent.getActivity(ctx, id, open, flags);
 
+            Bitmap mascot = BitmapFactory.decodeResource(ctx.getResources(), R.mipmap.ic_launcher);
             Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
                 ? new Notification.Builder(ctx, CH_ID)
                 : new Notification.Builder(ctx);
-            b.setSmallIcon(R.mipmap.ic_launcher)
+            b.setSmallIcon(R.drawable.ic_stat_bokkalo)
+             .setLargeIcon(mascot)
+             .setColor(0xFFF0B429)
              .setContentTitle("Bokkalo Diet")
              .setContentText(msg)
+             .setSubText("Daily Reminder")
+             .setStyle(new Notification.BigTextStyle().bigText(msg).setBigContentTitle("Bokkalo Diet"))
+             .addAction(new Notification.Action.Builder(null, "Open App", pi).build())
              .setContentIntent(pi)
              .setAutoCancel(true);
             if (audioPath == null || audioPath.isEmpty()) {
@@ -60,7 +68,6 @@ public class ReminderReceiver extends BroadcastReceiver {
             } catch (Exception ignored) {}
         }
 
-        // Reschedule for tomorrow (+24 hours)
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am != null) {
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
