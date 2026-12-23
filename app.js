@@ -736,10 +736,13 @@ async function playIntro(force) {
   } catch (e) {
     v.muted = true;
     v.play().catch(() => {});
+    if (useS) {
+      const unlock = () => { if (!ov.hidden && introSndOn && introVol > 0) { v.muted = false; v.volume = introVol / 100 } };
+      ov.addEventListener("pointerdown", unlock, { once: true });
+    }
   }
 }
 
-$("introSkipBtn").onclick = closeIntro;
 $("introVid").onended = closeIntro;
 $("replayIntro").onclick = () => playIntro(true);
 playIntro(false);
