@@ -194,9 +194,42 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 }
 .bnav .cam-dock svg{width:22px;height:22px}
 .panel{display:flex;flex-direction:column;gap:14px}
+
+/* Intro Splash Overlay (16:9 video in 9:16 black screen with floating foods) */
+#introOverlay{
+  position:fixed;inset:0;z-index:100;background:#000;color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow:hidden;transition:opacity .4s ease;
+}
+#introOverlay.fade{opacity:0;pointer-events:none}
+#introVid{position:relative;z-index:2;width:100%;max-width:540px;aspect-ratio:16/9;background:#000;box-shadow:0 0 50px rgba(0,0,0,.9)}
+.intro-float{
+  position:absolute;z-index:1;pointer-events:none;opacity:.85;
+  animation:floatFood var(--dur,6s) ease-in-out infinite alternate;
+}
+.intro-float img{width:48px;height:48px;border-radius:14px;object-fit:cover;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.intro-float span{font-size:34px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7))}
+@keyframes floatFood{
+  0%{transform:translateY(0px) rotate(var(--r0,-8deg)) scale(1)}
+  100%{transform:translateY(var(--dy,-18px)) rotate(var(--r1,10deg)) scale(1.08)}
+}
+.intro-controls{
+  position:relative;z-index:3;display:flex;gap:10px;margin-top:16px;
+}
+.intro-pill{
+  background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px);
+}
 </style>
 </head>
 <body>
+<div id="introOverlay" hidden>
+  <video id="introVid" playsinline preload="auto" src="intro.mp4"></video>
+  <div class="intro-controls">
+    <button id="introMuteBtn" class="intro-pill" type="button" hidden>Tap for sound</button>
+    <button id="introSkipBtn" class="intro-pill" type="button">Skip ›</button>
+  </div>
+</div>
 <main>
   <header style="flex-wrap:wrap;gap:8px">
     <div class="row" style="gap:8px;flex-wrap:nowrap">
@@ -295,6 +328,11 @@ button:disabled{opacity:.45;cursor:default;transform:none}
             <button id="calcApply" class="main" type="button" style="padding:7px 12px">Apply</button>
           </div>
         </details>
+        <div class="row" style="justify-content:space-between;padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px">
+          <label class="row mute" style="gap:6px"><input type="checkbox" id="optIntroVid" checked> Intro video</label>
+          <label class="row mute" style="gap:6px"><input type="checkbox" id="optIntroSnd" checked> Intro sound</label>
+          <button id="replayIntro" class="pill-btn" type="button">Replay intro</button>
+        </div>
       </div>
     </section>
 

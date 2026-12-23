@@ -663,3 +663,74 @@ $("import").onclick = () => { const t = window.prompt("Paste your backup here:")
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 updateSyncUI(); render(); init();
+
+/* ---------- intro splash (16:9 video + audio + floating foods) ---------- */
+let introVidOn = load("pl.introVideo", true), introSndOn = load("pl.introSound", true);
+$("optIntroVid").checked = introVidOn;
+$("optIntroSnd").checked = introSndOn;
+$("optIntroVid").onchange = () => { introVidOn = $("optIntroVid").checked; store("pl.introVideo", introVidOn) };
+$("optIntroSnd").onchange = () => { introSndOn = $("optIntroSnd").checked; store("pl.introSound", introSndOn) };
+
+function buildFloatingFoods() {
+  const ov = $("introOverlay");
+  ov.querySelectorAll(".intro-float").forEach(n => n.remove());
+  const items = [
+    { t: "img", v: "thumbs/chicken.jpg", x: 10, y: 7 },
+    { t: "emo", v: "🍖", x: 46, y: 5 },
+    { t: "img", v: "thumbs/biryani.jpg", x: 78, y: 8 },
+    { t: "emo", v: "🥭", x: 24, y: 16 },
+    { t: "img", v: "thumbs/paneer.jpg", x: 62, y: 17 },
+    { t: "emo", v: "🍌", x: 86, y: 20 },
+    { t: "emo", v: "🍎", x: 12, y: 74 },
+    { t: "img", v: "thumbs/dosa.jpg", x: 44, y: 77 },
+    { t: "emo", v: "🥩", x: 78, y: 73 },
+    { t: "img", v: "thumbs/roti.jpg", x: 20, y: 86 },
+    { t: "emo", v: "🍇", x: 56, y: 88 },
+    { t: "img", v: "thumbs/sweet.jpg", x: 84, y: 84 }
+  ];
+  items.forEach((it, i) => {
+    const d = el("div", null, "intro-float");
+    d.style.left = it.x + "%";
+    d.style.top = it.y + "%";
+    d.style.setProperty("--dur", (4.5 + (i % 4) * 1.1) + "s");
+    d.style.setProperty("--dy", (i % 2 ? -18 : 16) + "px");
+    d.style.setProperty("--r0", (i % 2 ? -10 : 8) + "deg");
+    d.style.setProperty("--r1", (i % 2 ? 10 : -8) + "deg");
+    if (it.t === "img") { const im = el("img"); im.src = it.v; im.alt = ""; d.append(im) }
+    else { d.append(el("span", it.v)) }
+    ov.append(d);
+  });
+}
+
+function closeIntro() {
+  const ov = $("introOverlay"), v = $("introVid");
+  v.pause(); ov.classList.add("fade");
+  setTimeout(() => { ov.hidden = true; ov.classList.remove("fade") }, 380);
+}
+
+async function playIntro(force) {
+  const useV = force ? true : introVidOn, useS = force ? introSndOn : introSndOn;
+  if (!useV && !useS) return;
+  const ov = $("introOverlay"), v = $("introVid"), mb = $("introMuteBtn");
+  if (!useV && useS) {
+    v.muted = false; v.currentTime = 0;
+    v.play().catch(() => {});
+    return;
+  }
+  buildFloatingFoods();
+  ov.hidden = false; ov.classList.remove("fade");
+  v.currentTime = 0; v.muted = !useS; mb.hidden = true;
+  try {
+    await v.play();
+  } catch (e) {
+    v.muted = true;
+    mb.hidden = !useS;
+    v.play().catch(() => {});
+  }
+}
+
+$("introMuteBtn").onclick = () => { $("introVid").muted = false; $("introMuteBtn").hidden = true };
+$("introSkipBtn").onclick = closeIntro;
+$("introVid").onended = closeIntro;
+$("replayIntro").onclick = () => playIntro(true);
+playIntro(false);
