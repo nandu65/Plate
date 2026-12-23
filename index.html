@@ -52,7 +52,8 @@ header{display:flex;justify-content:space-between;align-items:center}
  <img id="preview" alt="Your food photo" hidden>
  <p class="mute" id="status" role="status">Loading the food model…</p>
  <div class="chips" id="guesses" hidden></div>
- <div class="row"><input id="search" list="foodlist" class="grow" placeholder="Not right? Search any food" autocomplete="off"><datalist id="foodlist"></datalist></div>
+ <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"></div>
+ <div class="chips" id="sresults" hidden></div>
 </section>
 
 <section id="step2" hidden>
@@ -65,12 +66,15 @@ header{display:flex;justify-content:space-between;align-items:center}
 
 <section><h2>Meals</h2><div id="log"></div></section>
 <section><h2>Last 7 days</h2><div id="week"></div>
+ <div class="row"><button class="main" id="csv">Export Excel (CSV)</button><button id="dljson">Download backup</button><label class="pick">Restore file<input id="uljson" type="file" accept=".json,application/json"></label></div>
  <div class="row"><button id="export">Copy backup</button><button id="import">Restore backup</button></div>
- <p class="mute">Your log lives only in this browser on this device. Copy a backup now and then.</p></section>
+ <p class="mute">Your log lives only in this browser on this device. Export CSV or a backup now and then.</p></section>
 <section>
  <h2>Add your own food</h2>
- <div class="row"><input id="cname" placeholder="Name" class="grow"><input id="ckcal" type="number" placeholder="kcal per 100 g" style="width:130px"><button id="cadd">Add</button></div>
- <p class="mute">Calorie values for dishes are typical averages, so treat them as rough. Your own foods are used as typed.</p>
+ <div class="row"><input id="cname" placeholder="Name (e.g. Home white rice)" class="grow"><input id="ckcal" type="number" min="0" step="any" placeholder="kcal / 100 g" style="width:120px"></div>
+ <div class="row"><input id="cp" type="number" min="0" step="any" placeholder="Protein g" class="grow"><input id="cc" type="number" min="0" step="any" placeholder="Carbs g" class="grow"><input id="cf" type="number" min="0" step="any" placeholder="Fat g" class="grow"><button class="main" id="cadd">Add</button></div>
+ <div id="customlist"></div>
+ <p class="mute">Values are per 100 g. Calorie values for built-in dishes are typical averages; your own foods are used as typed.</p>
 </section>
 </main>
 <script src="ort/ort.wasm.min.js"></script>

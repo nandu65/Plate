@@ -9,15 +9,64 @@ const say = t => $("status").textContent = t;
 const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dayAt = o => { const d = new Date(); d.setDate(d.getDate() + o); return d };
 const sum = (a, k) => a.reduce((s, x) => s + num(x[k]), 0);
+const r1 = v => Math.round((Number(v) || 0) * 10) / 10;
 const SIM = 0.88;                                  // how alike a photo must be to one you taught
+const ALIASES = {
+  chawal: ["white rice (cooked)", "brown rice (cooked)", "biryani", "rajma chawal", "dal khichdi"],
+  bhat: ["white rice (cooked)", "brown rice (cooked)"],
+  rice: ["white rice (cooked)", "brown rice (cooked)", "biryani", "rajma chawal", "dal khichdi"],
+  dahi: ["curd", "raita", "lassi (sweet)"],
+  yogurt: ["curd", "raita"],
+  chai: ["milk (whole)", "sugar"],
+  tea: ["milk (whole)", "sugar"],
+  chapatti: ["chapati", "roti"],
+  phulka: ["chapati", "roti"],
+  paratha: ["plain paratha", "aloo paratha"],
+  egg: ["egg (boiled)", "omelette", "egg bhurji", "anda curry"],
+  anda: ["egg (boiled)", "omelette", "egg bhurji", "anda curry"],
+  chicken: ["chicken curry", "chicken pizza", "chicken wings"],
+  paneer: ["paneer (raw)", "palak paneer", "paneer masala", "paneer pizza"],
+  dal: ["dal (cooked, with tadka)", "dal khichdi", "sambar"],
+  butter: ["ghee"],
+  milk: ["milk (whole)"],
+  doodh: ["milk (whole)"],
+  fruit: ["banana", "apple"],
+  dosa: ["masala dosa", "neer dosa", "rava dosa", "set dosa"],
+  lassi: ["lassi (sweet)", "chaas"]
+};
 
-let labels = [], foods = {}, session = null, ready = false;
+let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
 let logs = load("pl.log", []), goal = load("pl.goal", 2000), taught = load("pl.taught", []), custom = load("pl.custom", {});
 let offset = 0, cur = null;                        // cur = { emb, picked, from }
 
-/* ---------- foods ---------- */
+/* ---------- foods & search ---------- */
 function allFoods() { return Object.assign({}, foods.extra || {}, foods.model || {}, custom) }
-function fillList() { $("foodlist").replaceChildren(...Object.keys(allFoods()).sort().map(n => { const o = document.createElement("option"); o.value = n; return o })) }
+function fillList() { renderSearch(); renderCustom() }
+function findFoods(q) {
+  const all = allFoods(), names = Object.keys(all).sort();
+  if (!q) return [];
+  const hits = [], seen = new Set();
+  const add = n => { if (all[n] && !seen.has(n)) { seen.add(n); hits.push(n) } };
+  names.filter(n => n.startsWith(q)).forEach(add);
+  names.filter(n => n.includes(q)).forEach(add);
+  Object.entries(ALIASES).forEach(([alias, targets]) => {
+    if (alias.includes(q) || q.includes(alias)) targets.forEach(add);
+  });
+  return hits.slice(0, 12);
+}
+function renderSearch() {
+  const q = norm($("search").value), box = $("sresults");
+  if (!q) { box.hidden = true; box.replaceChildren(); return }
+  const all = allFoods(), hits = findFoods(q);
+  box.hidden = false;
+  if (!hits.length) { box.replaceChildren(el("span", "No match. Add it below under Add your own food.", "mute")); return }
+  box.replaceChildren(...hits.map(n => {
+    const b = el("button", n + " ", "chip");
+    b.append(el("small", Math.round(all[n].k) + " kcal"));
+    b.onclick = () => { pick(n, "search", null); $("search").value = ""; renderSearch() };
+    return b;
+  }));
+}
 
 /* ---------- model ---------- */
 async function init() {
@@ -48,7 +97,8 @@ const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length
 
 $("photo").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  const url = URL.createObjectURL(f), img = new Image(); img.src = url;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  const url = previewUrl = URL.createObjectURL(f), img = new Image(); img.src = url;
   try { await img.decode() } catch (err) { say("That photo could not be read. Try a JPEG or PNG."); return }
   $("preview").src = url; $("preview").hidden = false; cur = { emb: null, picked: null, from: null };
   if (!ready) { say("Photo recognition is not available. Search the food by name below."); showGuesses([]); return }
@@ -76,7 +126,8 @@ function pick(name, from, btn) {
   $("step2").hidden = false; $("picked").textContent = cur.picked;
   $("teach").parentElement.hidden = !cur.emb || from === "yours"; $("grams").focus(); calc();
 }
-$("search").onchange = () => { const v = norm($("search").value); if (v) { pick(v, "search", null); $("search").value = "" } };
+$("search").oninput = renderSearch;
+$("search").onkeydown = e => { if (e.key === "Enter") { const hits = findFoods(norm($("search").value)); if (hits.length) { e.preventDefault(); pick(hits[0], "search", null); $("search").value = ""; renderSearch() } } };
 
 function calc() {
   const f = cur && cur.picked && allFoods()[cur.picked], g = num($("grams").value);
@@ -101,7 +152,7 @@ function render() {
   $("plate").style.setProperty("--p", Math.min(100, t / goal * 100));
   [["mp", "p"], ["mc", "c"], ["mf", "f"]].forEach(([i, m]) => $(i).textContent = Math.round(sum(list, m)) + " g");
   if (document.activeElement !== $("goal")) $("goal").value = goal;
-  $("log").replaceChildren(...(list.length ? list.map(e => { const r = el("div", null, "entry"), d = el("div"), x = el("button", "Remove"); d.append(el("strong", e.meal + " · " + e.kcal + " kcal"), el("p", e.name + " · " + e.g + " g", "mute"));
+  $("log").replaceChildren(...(list.length ? list.map(e => { const r = el("div", null, "entry"), d = el("div"), x = el("button", "Remove"); d.append(el("strong", e.meal + " · " + e.kcal + " kcal"), el("p", e.name + " · " + e.g + " g · P " + r1(e.p) + "g · C " + r1(e.c) + "g · F " + r1(e.f) + "g", "mute"));
     x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Tap again"; return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() }; r.append(d, x); return r }) : [el("p", "Nothing logged for this day.", "mute")]));
   const days = [-6, -5, -4, -3, -2, -1, 0].map(o => ({ d: dayAt(o), v: sum(logs.filter(e => e.date === key(dayAt(o))), "kcal") })), max = Math.max(goal, ...days.map(x => x.v));
   $("week").replaceChildren(...days.map(x => { const c = el("div"), b = el("i"); b.style.height = (x.v / max * 90) + "px"; if (x.v > goal) b.className = "over"; c.append(el("div", x.v ? Math.round(x.v) : "–"), b, el("div", x.d.toLocaleDateString(undefined, { weekday: "short" }))); return c }));
@@ -109,13 +160,56 @@ function render() {
 $("prev").onclick = () => { offset--; render() }; $("next").onclick = () => { offset++; render() };
 $("goal").onchange = () => { goal = Math.max(1000, Math.min(6000, Number($("goal").value) || 2000)); store("pl.goal", goal); render() };
 
-/* ---------- own foods and backup ---------- */
-$("cadd").onclick = () => { const n = norm($("cname").value), k = num($("ckcal").value); if (!n || !k) { say("Enter a name and kcal per 100 g."); return }
-  custom[n] = { k, p: 0, c: 0, f: 0 }; store("pl.custom", custom); fillList(); $("cname").value = ""; $("ckcal").value = ""; say(n + " added. Search it by name.") };
+/* ---------- own foods, export and backup ---------- */
+function renderCustom() {
+  const entries = Object.entries(custom).sort((a, b) => a[0].localeCompare(b[0]));
+  $("customlist").replaceChildren(...entries.map(([n, v]) => {
+    const r = el("div", null, "entry"), d = el("div"), x = el("button", "Remove");
+    d.append(el("strong", n), el("p", Math.round(v.k) + " kcal · P " + r1(v.p) + "g · C " + r1(v.c) + "g · F " + r1(v.f) + "g per 100 g", "mute"));
+    x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Tap again"; return } delete custom[n]; store("pl.custom", custom); fillList(); say("Removed " + n + ".") };
+    r.append(d, x); return r;
+  }));
+}
+$("cadd").onclick = () => {
+  const n = norm($("cname").value), kRaw = $("ckcal").value.trim();
+  if (!n || kRaw === "") { say("Enter a food name and kcal per 100 g."); return }
+  custom[n] = { k: num(kRaw), p: num($("cp").value), c: num($("cc").value), f: num($("cf").value) };
+  store("pl.custom", custom); fillList();
+  $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = "";
+  say(n + " added with macros. Search it by name.");
+};
+function downloadBlob(name, type, text) {
+  const b = new Blob([text], { type }), u = URL.createObjectURL(b), a = document.createElement("a");
+  a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+const csvCell = v => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s };
+$("csv").onclick = () => {
+  if (!logs.length) { say("Nothing in the log to export yet."); return }
+  const rows = [["Date", "Time", "Meal", "Food", "Grams", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"]];
+  logs.slice().sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at).forEach(e => {
+    const t = e.at ? new Date(e.at).toTimeString().slice(0, 5) : "";
+    rows.push([e.date, t, e.meal, e.name, r1(e.g), Math.round(e.kcal), r1(e.p), r1(e.c), r1(e.f)]);
+  });
+  downloadBlob("plate-log-" + key(new Date()) + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
+  say("Excel CSV exported.");
+};
+$("dljson").onclick = () => {
+  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, taught, custom }));
+  say("Backup file downloaded.");
+};
+function restoreData(t) {
+  const d = JSON.parse(t);
+  logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
+  store("pl.log", logs); store("pl.goal", goal); store("pl.taught", taught); store("pl.custom", custom);
+  fillList(); render(); say("Backup restored.");
+}
+$("uljson").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { restoreData(await f.text()) } catch (err) { say("That backup file could not be read.") }
+  e.target.value = "";
+};
 $("export").onclick = async () => { const t = JSON.stringify({ logs, goal, taught, custom }); try { await navigator.clipboard.writeText(t); say("Backup copied. Paste it into a note or message to keep it.") } catch (e) { window.prompt("Copy this backup:", t) } };
-$("import").onclick = () => { const t = window.prompt("Paste your backup here:"); if (!t) return;
-  try { const d = JSON.parse(t); logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
-    store("pl.log", logs); store("pl.goal", goal); store("pl.taught", taught); store("pl.custom", custom); fillList(); render(); say("Backup restored.") } catch (e) { say("That backup could not be read.") } };
+$("import").onclick = () => { const t = window.prompt("Paste your backup here:"); if (!t) return; try { restoreData(t) } catch (e) { say("That backup could not be read.") } };
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 render(); init();
