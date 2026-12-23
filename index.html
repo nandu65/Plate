@@ -251,10 +251,35 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         </div>
       </div>
 
-      <label id="goalBox" class="goal-row" hidden>
-        <span>Daily calorie target</span>
-        <span><input id="goal" type="number" min="1000" max="6000" step="50" value="2000"> kcal</span>
-      </label>
+      <div id="goalBox" hidden style="display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px dashed var(--line)">
+        <label class="goal-row" style="padding-top:0;border-top:0">
+          <span>Daily calorie target</span>
+          <span><input id="goal" type="number" min="1000" max="6000" step="50" value="2000"> kcal</span>
+        </label>
+        <div class="row" style="gap:6px">
+          <label class="grow mute" style="font-size:11.5px">Protein (g)<input id="goalP" type="number" min="20" max="400" placeholder="Auto" style="width:100%;margin-top:3px;padding:7px 8px"></label>
+          <label class="grow mute" style="font-size:11.5px">Carbs (g)<input id="goalC" type="number" min="20" max="700" placeholder="Auto" style="width:100%;margin-top:3px;padding:7px 8px"></label>
+          <label class="grow mute" style="font-size:11.5px">Fat (g)<input id="goalF" type="number" min="15" max="250" placeholder="Auto" style="width:100%;margin-top:3px;padding:7px 8px"></label>
+        </div>
+        <details style="font-size:12.5px;color:var(--mute)">
+          <summary style="cursor:pointer;font-weight:650">Calculate goal from age, weight & activity</summary>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <input id="calcAge" type="number" min="12" max="100" placeholder="Age" class="grow" style="padding:7px 8px">
+            <input id="calcWt" type="number" min="30" max="250" placeholder="Weight kg" class="grow" style="padding:7px 8px">
+            <input id="calcHt" type="number" min="100" max="230" placeholder="Height cm" class="grow" style="padding:7px 8px">
+          </div>
+          <div class="row" style="margin-top:6px;gap:6px">
+            <select id="calcSex" style="padding:7px 8px"><option value="m">Male</option><option value="f">Female</option></select>
+            <select id="calcAct" class="grow" style="padding:7px 8px">
+              <option value="1.2">Sedentary</option>
+              <option value="1.375">Light (1-3d/wk)</option>
+              <option value="1.55" selected>Moderate (3-5d/wk)</option>
+              <option value="1.725">Active (6-7d/wk)</option>
+            </select>
+            <button id="calcApply" class="main" type="button" style="padding:7px 12px">Apply</button>
+          </div>
+        </details>
+      </div>
     </section>
 
     <section class="card" style="padding:14px 16px;gap:10px">
@@ -279,21 +304,30 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <div class="chips" id="guesses" hidden></div>
       <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"></div>
       <div class="chips" id="sresults" hidden></div>
+      <div id="comboRow" hidden style="display:flex;flex-direction:column;gap:6px">
+        <span class="mute" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Quick combos</span>
+        <div class="chips" id="comboChips"></div>
+      </div>
 
       <div id="step2" hidden style="display:flex;flex-direction:column;gap:12px;padding-top:10px;border-top:1px dashed var(--line)">
-        <div class="row"><strong id="picked" class="grow" style="text-transform:capitalize;font-size:17px"></strong><input id="grams" type="number" inputmode="decimal" min="1" max="5000" placeholder="0"><span class="mute" style="font-weight:700">g</span></div>
+        <div class="row"><div class="grow"><strong id="picked" style="text-transform:capitalize;font-size:17px;display:block"></strong><span id="foodSource" class="mute" style="font-size:11.5px"></span></div><input id="grams" type="number" inputmode="decimal" min="1" max="5000" placeholder="0"><span class="mute" style="font-weight:700">g</span></div>
+        <div class="chips" id="weightChips"></div>
         <p id="result" aria-live="polite"></p>
         <label class="row mute"><input type="checkbox" id="teach" checked> Remember this photo as this food</label>
         <div class="row">
           <select id="meal" aria-label="Meal"><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select>
-          <button class="main grow" id="save" disabled>Save to log</button>
+          <button id="saveNext" type="button">Save &amp; add next</button>
+          <button class="main grow" id="save">Save</button>
         </div>
       </div>
     </section>
 
     <div class="card-head" style="padding:2px 4px">
       <h2>Meals</h2>
-      <button id="quickAddBtn" class="pill-btn" type="button">+ Log meal</button>
+      <div class="row" style="gap:6px">
+        <button id="saveComboBtn" class="pill-btn" type="button" hidden>Save as combo</button>
+        <button id="quickAddBtn" class="pill-btn" type="button">+ Log meal</button>
+      </div>
     </div>
     <div id="log" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
@@ -329,6 +363,9 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <div class="row"><input id="cname" placeholder="Name (e.g. Home white rice)" class="grow"><input id="ckcal" type="number" min="0" step="any" placeholder="kcal / 100 g" style="width:120px"></div>
       <div class="row"><input id="cp" type="number" min="0" step="any" placeholder="Protein g" class="grow"><input id="cc" type="number" min="0" step="any" placeholder="Carbs g" class="grow"><input id="cf" type="number" min="0" step="any" placeholder="Fat g" class="grow"><button class="main" id="cadd">Add</button></div>
     </section>
+
+    <div class="card-head" style="padding:2px 4px"><h2>Your saved combos</h2></div>
+    <div id="comboList" style="display:flex;flex-direction:column;gap:10px"></div>
 
     <div class="card-head" style="padding:2px 4px"><h2>Your custom foods</h2></div>
     <div id="customlist" style="display:flex;flex-direction:column;gap:10px"></div>

@@ -44,31 +44,41 @@ const ALIASES = {
   rice: ["white rice (cooked)", "brown rice (cooked)", "biryani", "rajma chawal", "dal khichdi"],
   dahi: ["curd", "raita", "lassi (sweet)"],
   yogurt: ["curd", "raita"],
-  chai: ["milk (whole)", "sugar"],
-  tea: ["milk (whole)", "sugar"],
-  chapatti: ["chapati", "roti"],
-  phulka: ["chapati", "roti"],
+  chai: ["tea (with milk & sugar)", "tea (without sugar)", "milk (whole)", "sugar"],
+  tea: ["tea (with milk & sugar)", "tea (without sugar)"],
+  coffee: ["coffee (with milk & sugar)", "black coffee"],
+  chapatti: ["chapati", "roti", "phulka (no ghee)", "roti (with ghee)"],
+  phulka: ["phulka (no ghee)", "chapati", "roti"],
+  roti: ["roti", "phulka (no ghee)", "roti (with ghee)", "jowar bhakri", "bajra bhakri"],
+  bhakri: ["jowar bhakri", "bajra bhakri"],
   paratha: ["plain paratha", "aloo paratha"],
   egg: ["egg (boiled)", "omelette", "egg bhurji", "anda curry"],
   anda: ["egg (boiled)", "omelette", "egg bhurji", "anda curry"],
-  chicken: ["chicken curry", "chicken pizza", "chicken wings"],
-  paneer: ["paneer (raw)", "palak paneer", "paneer masala", "paneer pizza"],
-  dal: ["dal (cooked, with tadka)", "dal khichdi", "sambar"],
-  butter: ["ghee"],
-  milk: ["milk (whole)"],
-  doodh: ["milk (whole)"],
-  fruit: ["banana", "apple"],
+  chicken: ["chicken breast (cooked)", "chicken curry", "chicken tikka", "chicken pizza", "chicken wings"],
+  paneer: ["paneer (raw)", "paneer bhurji", "palak paneer", "paneer masala", "paneer pizza"],
+  dal: ["dal (cooked, with tadka)", "toor dal (cooked)", "moong dal (cooked)", "masoor dal (cooked)", "chana dal (cooked)", "dal khichdi", "sambar"],
+  sabzi: ["mixed veg sabzi", "cabbage sabzi", "lauki sabzi", "palak sabzi (spinach)", "bhindi masala", "aloo gobi"],
+  subzi: ["mixed veg sabzi", "cabbage sabzi", "lauki sabzi", "palak sabzi (spinach)"],
+  butter: ["butter", "ghee", "peanut butter"],
+  milk: ["milk (whole)", "milk (toned)", "milk (skim)"],
+  doodh: ["milk (whole)", "milk (toned)", "milk (skim)"],
+  fruit: ["banana", "apple", "mango", "papaya", "guava", "watermelon", "pomegranate", "orange", "grapes"],
+  dryfruit: ["almonds", "walnuts", "cashews", "raisins", "dates (khajoor)"],
+  badam: ["almonds"], kaju: ["cashews"], akhrot: ["walnuts"], khajoor: ["dates (khajoor)"],
+  gud: ["jaggery (gud)"], aloo: ["potato (boiled)", "aloo gobi", "aloo methi", "aloo mutter"],
+  nariyal: ["coconut water"],
   dosa: ["masala dosa", "neer dosa", "rava dosa", "set dosa"],
-  lassi: ["lassi (sweet)", "chaas"]
+  lassi: ["lassi (sweet)", "chaas", "buttermilk (plain)"],
+  protein: ["whey protein (powder)", "chicken breast (cooked)", "soya chunks (boiled)", "egg (boiled)", "paneer (raw)"]
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
-let logs = load("pl.log", []), goal = load("pl.goal", 2000), taught = load("pl.taught", []), custom = load("pl.custom", {});
+let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []);
 let offset = 0, cur = null;                        // cur = { emb, picked, from }
 
 /* ---------- foods & search ---------- */
 function allFoods() { return Object.assign({}, foods.extra || {}, foods.model || {}, custom) }
-function fillList() { renderSearch(); renderCustom() }
+function fillList() { renderSearch(); renderCustom(); renderCombos() }
 function findFoods(q) {
   const all = allFoods(), names = Object.keys(all).sort();
   if (!q) return [];
@@ -147,11 +157,22 @@ function showGuesses(list) {
   $("guesses").replaceChildren(...list.map(g => { const b = el("button", g.name + " ", "chip"); b.append(el("small", g.note)); b.setAttribute("aria-pressed", "false"); b.onclick = () => pick(g.name, g.note === "yours" ? "yours" : "model", b); return b }));
 }
 function pick(name, from, btn) {
-  const f = allFoods()[norm(name)]; if (!f) { say("Not in the food list. Add it under Add your own food."); return }
+  const keyName = norm(name), f = allFoods()[keyName]; if (!f) { say("Not in the food list. Add it under Add your own food."); return }
   document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === btn)));
-  cur = cur || { emb: null }; cur.picked = norm(name); cur.from = from;
+  cur = cur || { emb: null }; cur.picked = keyName; cur.from = from;
   $("step2").hidden = false; $("picked").textContent = cur.picked;
-  $("teach").parentElement.hidden = !cur.emb || from === "yours"; $("grams").focus(); calc();
+  $("foodSource").textContent = custom[keyName] ? "Source: Your custom food" : (foods.model && foods.model[keyName] ? "Source: Dish avg (IFCT/USDA est.)" : "Source: IFCT / USDA avg");
+  $("teach").parentElement.hidden = !cur.emb || from === "yours";
+  const lw = lastWeights[keyName];
+  $("grams").value = lw ? lw : "";
+  const presets = [lw ? { l: "Last " + lw + "g", v: lw } : null, 50, 100, 150, 200, 250].filter(Boolean);
+  const seenW = new Set();
+  $("weightChips").replaceChildren(...presets.map(p => {
+    const val = typeof p === "object" ? p.v : p, lbl = typeof p === "object" ? p.l : p + "g";
+    if (seenW.has(val)) return null; seenW.add(val);
+    const b = el("button", lbl, "chip"); b.type = "button"; b.onclick = () => { $("grams").value = val; calc() }; return b;
+  }).filter(Boolean));
+  $("grams").focus(); calc();
 }
 $("search").oninput = renderSearch;
 $("search").onkeydown = e => { if (e.key === "Enter") { const hits = findFoods(norm($("search").value)); if (hits.length) { e.preventDefault(); pick(hits[0], "search", null); $("search").value = ""; renderSearch() } } };
@@ -159,17 +180,23 @@ $("search").onkeydown = e => { if (e.key === "Enter") { const hits = findFoods(n
 function calc() {
   const f = cur && cur.picked && allFoods()[cur.picked], g = num($("grams").value);
   $("save").disabled = !(f && g > 0);
+  $("saveNext").disabled = !(f && g > 0);
   $("result").textContent = f && g > 0 ? Math.round(f.k * g / 100) + " kcal · P " + Math.round(f.p * g / 100) + " g · C " + Math.round(f.c * g / 100) + " g · F " + Math.round(f.f * g / 100) + " g" : (f ? f.k + " kcal per 100 g. Enter the grams." : "");
 }
 $("grams").oninput = calc;
 
-$("save").onclick = () => {
+function saveEntry(keepLogging) {
   const f = allFoods()[cur.picked], g = num($("grams").value); if (!f || !g) return;
   const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, name: cur.picked, g, kcal: Math.round(f.k * g / 100), p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100 };
   logs.push(e); if (!store("pl.log", logs)) { logs.pop(); return }
+  lastWeights[cur.picked] = g; store("pl.weights", lastWeights);
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
-  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("preview").hidden = true; $("photo").value = ""; $("grams").value = ""; say("Saved."); render(); showTab("home");
-};
+  cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("preview").hidden = true; $("photo").value = ""; $("grams").value = "";
+  say(keepLogging ? "Saved! Search or snap your next item." : "Saved."); render();
+  if (keepLogging) { $("search").focus(); } else { showTab("home"); }
+}
+$("save").onclick = () => saveEntry(false);
+$("saveNext").onclick = () => saveEntry(true);
 
 /* ---------- log ---------- */
 function render() {
@@ -185,7 +212,11 @@ function render() {
   $("arc").style.strokeDashoffset = (226 * (1 - pct)).toFixed(1);
   $("arc").classList.toggle("over", t > goal);
 
-  const targets = { p: Math.round(goal * 0.25 / 4), c: Math.round(goal * 0.50 / 4), f: Math.round(goal * 0.25 / 9) };
+  const targets = {
+    p: macroGoals.p > 0 ? macroGoals.p : Math.round(goal * 0.25 / 4),
+    c: macroGoals.c > 0 ? macroGoals.c : Math.round(goal * 0.50 / 4),
+    f: macroGoals.f > 0 ? macroGoals.f : Math.round(goal * 0.25 / 9)
+  };
   [["mp", "barp", "gp", "p"], ["mc", "barc", "gc", "c"], ["mf", "barf", "gf", "f"]].forEach(([valId, barId, goalId, m]) => {
     const v = Math.round(sum(list, m)), tg = targets[m];
     $(valId).textContent = v + "g";
@@ -193,6 +224,10 @@ function render() {
     $(barId).style.width = Math.min(100, (v / tg) * 100) + "%";
   });
   if (document.activeElement !== $("goal")) $("goal").value = goal;
+  if (document.activeElement !== $("goalP")) $("goalP").value = macroGoals.p || "";
+  if (document.activeElement !== $("goalC")) $("goalC").value = macroGoals.c || "";
+  if (document.activeElement !== $("goalF")) $("goalF").value = macroGoals.f || "";
+  $("saveComboBtn").hidden = list.length < 2;
 
   $("log").replaceChildren(...(list.length ? list.map(e => {
     const card = el("div", null, "meal-card");
@@ -231,6 +266,59 @@ function render() {
 }
 $("prev").onclick = () => { offset--; render() }; $("next").onclick = () => { offset++; render() };
 $("goal").onchange = () => { goal = Math.max(1000, Math.min(6000, Number($("goal").value) || 2000)); store("pl.goal", goal); render() };
+[["goalP", "p"], ["goalC", "c"], ["goalF", "f"]].forEach(([id, k]) => {
+  $(id).onchange = () => {
+    const v = Number($(id).value);
+    if (v > 0) macroGoals[k] = Math.round(v); else delete macroGoals[k];
+    store("pl.macros", macroGoals); render();
+  };
+});
+$("calcApply").onclick = () => {
+  const age = num($("calcAge").value), wt = num($("calcWt").value), ht = num($("calcHt").value), act = Number($("calcAct").value) || 1.55;
+  if (!age || !wt || !ht) { say("Enter age, weight, and height to calculate."); return }
+  const bmr = 10 * wt + 6.25 * ht - 5 * age + ($("calcSex").value === "m" ? 5 : -161);
+  goal = Math.max(1000, Math.min(6000, Math.round((bmr * act) / 50) * 50));
+  macroGoals = { p: Math.round(wt * 1.6), c: Math.round((goal * 0.45) / 4), f: Math.round((goal - (wt * 1.6 * 4) - (goal * 0.45)) / 9) };
+  if (macroGoals.f < 25) macroGoals.f = 25;
+  store("pl.goal", goal); store("pl.macros", macroGoals); render();
+  say("Updated target to " + goal + " kcal.");
+};
+
+/* ---------- combos & custom foods ---------- */
+function logCombo(c) {
+  const all = allFoods(), meal = $("meal").value, dt = key(dayAt(offset));
+  let added = 0;
+  c.items.forEach((it, idx) => {
+    const f = all[it.name]; if (!f) return;
+    logs.push({ id: "m" + (Date.now() + idx), date: dt, at: Date.now() + idx, meal, name: it.name, g: it.g, kcal: Math.round(f.k * it.g / 100), p: f.p * it.g / 100, c: f.c * it.g / 100, f: f.f * it.g / 100 });
+    added++;
+  });
+  if (added && store("pl.log", logs)) { render(); say("Logged combo: " + c.name); showTab("home"); }
+}
+function renderCombos() {
+  $("comboRow").hidden = !combos.length;
+  $("comboChips").replaceChildren(...combos.map(c => {
+    const b = el("button", c.name + " (" + c.items.length + ")", "chip");
+    b.type = "button"; b.onclick = () => logCombo(c); return b;
+  }));
+  $("comboList").replaceChildren(...(combos.length ? combos.map((c, idx) => {
+    const r = el("div", null, "meal-card"), d = el("div", null, "meal-body");
+    const desc = c.items.map(i => i.name + " " + i.g + "g").join(" + ");
+    d.append(el("div", c.name, "meal-name"), el("div", desc, "meal-macros"));
+    const logBtn = el("button", "Log", "pill-btn"); logBtn.onclick = () => logCombo(c);
+    const x = el("button", "Remove", "rm-btn");
+    x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } combos.splice(idx, 1); store("pl.combos", combos); renderCombos() };
+    r.append(d, logBtn, x); return r;
+  }) : [el("p", "No saved combos yet. Log 2+ items on a day and tap 'Save as combo'.", "mute")]));
+}
+$("saveComboBtn").onclick = () => {
+  const k = key(dayAt(offset)), list = logs.filter(e => e.date === k);
+  if (list.length < 2) return;
+  const name = window.prompt("Name this combo (e.g. Daily Lunch):", list[0].meal + " combo");
+  if (!name || !name.trim()) return;
+  combos.push({ name: name.trim(), items: list.map(e => ({ name: e.name, g: e.g })) });
+  store("pl.combos", combos); renderCombos(); say("Saved combo: " + name.trim());
+};
 
 /* ---------- own foods, export and backup ---------- */
 function renderCustom() {
