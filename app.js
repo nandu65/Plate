@@ -76,6 +76,27 @@ let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
 let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []);
 let offset = 0, cur = null;                        // cur = { emb, picked, from }
 
+const THUMB_RULES = [
+  [/biryani/, "biryani"],
+  [/tea|chai|coffee/, "chai"],
+  [/chicken|mutton|fish|kebab/, "chicken"],
+  [/egg|omelette|anda/, "egg"],
+  [/curd|raita|lassi|chaas|buttermilk|milk/, "curd"],
+  [/\bdal\b|sambar|rajma|chole|chana masala/, "dal"],
+  [/dosa|uttapam|idiyappam/, "dosa"],
+  [/idli|vada|paniyaram|dhokla|poha|upma|pongal/, "idli"],
+  [/paneer|tofu|korma/, "paneer"],
+  [/rice|khichdi|chawal/, "rice"],
+  [/roti|chapati|paratha|naan|kulcha|bhakri|bhature|puri|bread/, "roti"],
+  [/sabzi|aloo|bhindi|palak|lauki|cabbage|soya|thali/, "sabzi"],
+  [/gulab jamun|halwa|laddu|jalebi|kheer|kaju katli|rasgulla|modak|mysore pak|balushahi|gujhia|ghevar|phirni|kulfi|falooda|honey|jaggery/, "sweet"]
+];
+function foodThumb(name) {
+  const n = norm(name);
+  for (const [re, file] of THUMB_RULES) if (re.test(n)) return "thumbs/" + file + ".jpg";
+  return null;
+}
+
 /* ---------- foods & search ---------- */
 function allFoods() { return Object.assign({}, foods.extra || {}, foods.model || {}, custom) }
 function fillList() { renderSearch(); renderCustom(); renderCombos() }
@@ -98,8 +119,9 @@ function renderSearch() {
   box.hidden = false;
   if (!hits.length) { box.replaceChildren(el("span", "No match. Add it below under Add your own food.", "mute")); return }
   box.replaceChildren(...hits.map(n => {
-    const b = el("button", n + " ", "chip");
-    b.append(el("small", Math.round(all[n].k) + " kcal"));
+    const b = el("button", null, "chip"), th = foodThumb(n);
+    if (th) { const im = el("img", null, "chip-thumb"); im.src = th; im.alt = ""; b.append(im) }
+    b.append(document.createTextNode(n + " "), el("small", Math.round(all[n].k) + " kcal"));
     b.onclick = () => { pick(n, "search", null); $("search").value = ""; renderSearch() };
     return b;
   }));
@@ -154,13 +176,22 @@ $("photo").onchange = async e => {
 
 function showGuesses(list) {
   $("guesses").hidden = !list.length;
-  $("guesses").replaceChildren(...list.map(g => { const b = el("button", g.name + " ", "chip"); b.append(el("small", g.note)); b.setAttribute("aria-pressed", "false"); b.onclick = () => pick(g.name, g.note === "yours" ? "yours" : "model", b); return b }));
+  $("guesses").replaceChildren(...list.map(g => {
+    const b = el("button", null, "chip"), th = foodThumb(g.name);
+    if (th) { const im = el("img", null, "chip-thumb"); im.src = th; im.alt = ""; b.append(im) }
+    b.append(document.createTextNode(g.name + " "), el("small", g.note));
+    b.setAttribute("aria-pressed", "false");
+    b.onclick = () => pick(g.name, g.note === "yours" ? "yours" : "model", b);
+    return b;
+  }));
 }
 function pick(name, from, btn) {
   const keyName = norm(name), f = allFoods()[keyName]; if (!f) { say("Not in the food list. Add it under Add your own food."); return }
   document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === btn)));
   cur = cur || { emb: null }; cur.picked = keyName; cur.from = from;
   $("step2").hidden = false; $("picked").textContent = cur.picked;
+  const th = foodThumb(keyName);
+  if (th) { $("pickThumb").src = th; $("pickThumb").hidden = false; } else { $("pickThumb").hidden = true; }
   $("foodSource").textContent = custom[keyName] ? "Source: Your custom food" : (foods.model && foods.model[keyName] ? "Source: Dish avg (IFCT/USDA est.)" : "Source: IFCT / USDA avg");
   $("teach").parentElement.hidden = !cur.emb || from === "yours";
   const lw = lastWeights[keyName];
@@ -231,14 +262,20 @@ function render() {
 
   $("log").replaceChildren(...(list.length ? list.map(e => {
     const card = el("div", null, "meal-card");
-    const ico = el("div", null, "meal-ico " + e.meal);
-    const icons = {
-      Breakfast: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/></svg>',
-      Lunch: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
-      Snack: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
-      Dinner: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
-    };
-    ico.innerHTML = icons[e.meal] || icons.Lunch;
+    const th = foodThumb(e.name);
+    let lead;
+    if (th) {
+      lead = el("img", null, "meal-thumb"); lead.src = th; lead.alt = "";
+    } else {
+      lead = el("div", null, "meal-ico " + e.meal);
+      const icons = {
+        Breakfast: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/></svg>',
+        Lunch: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>',
+        Snack: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+        Dinner: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+      };
+      lead.innerHTML = icons[e.meal] || icons.Lunch;
+    }
     const body = el("div", null, "meal-body");
     body.append(
       el("div", e.meal, "meal-top"),
@@ -247,7 +284,7 @@ function render() {
     );
     const x = el("button", "Remove", "rm-btn");
     x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() };
-    card.append(ico, body, x);
+    card.append(lead, body, x);
     return card;
   }) : [el("p", "Nothing logged for this day yet. Tap the camera button below to add a meal.", "mute")]));
 
