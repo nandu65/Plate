@@ -73,8 +73,8 @@ const ALIASES = {
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
-let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []);
-let offset = 0, cur = null;                        // cur = { emb, picked, from }
+let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {});
+let offset = 0, cur = null, progDays = 7, progMetric = "kcal";
 
 const THUMB_RULES = [
   [/biryani/, "biryani"],
@@ -299,8 +299,114 @@ function render() {
     w.append(el("span", x.d.toLocaleDateString(undefined, { weekday: "narrow" })), dot);
     return w;
   }));
-  $("week").replaceChildren(...days.map(x => { const c = el("div"), b = el("i"); b.style.height = (x.v / max * 96) + "px"; if (x.v > goal) b.className = "over"; c.append(el("div", x.v ? Math.round(x.v) : "–"), b, el("div", x.d.toLocaleDateString(undefined, { weekday: "short" }))); return c }));
+
+  const wGoal = 2500, wVal = num(water[k] || 0);
+  $("waterDisp").textContent = wVal + " / " + wGoal + " ml";
+  $("barWater").style.width = Math.min(100, (wVal / wGoal) * 100) + "%";
+
+  renderProgress();
 }
+
+function addWater(delta) {
+  const k = key(dayAt(offset));
+  water[k] = Math.max(0, Math.min(10000, (num(water[k] || 0) + delta)));
+  store("pl.water", water); render();
+}
+$("wAdd250").onclick = () => addWater(250);
+$("wAdd500").onclick = () => addWater(500);
+$("wSub250").onclick = () => addWater(-250);
+
+function renderProgress() {
+  document.querySelectorAll("#progRange [data-range]").forEach(b => {
+    const active = Number(b.dataset.range) === progDays;
+    b.style.background = active ? "var(--accent)" : "";
+    b.style.color = active ? "var(--on)" : "";
+    b.style.borderColor = active ? "var(--accent)" : "";
+  });
+  document.querySelectorAll("#progMetric [data-metric]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.metric === progMetric));
+  });
+
+  const todayStr = key(new Date());
+  let dates = [];
+  if (progDays > 0) {
+    for (let i = progDays - 1; i >= 0; i--) dates.push(key(dayAt(-i)));
+  } else {
+    const allDates = new Set([...logs.map(e => e.date), ...Object.keys(water).filter(d => water[d] > 0), todayStr]);
+    dates = Array.from(allDates).sort();
+  }
+
+  const series = dates.map(dt => {
+    const dayLogs = logs.filter(e => e.date === dt);
+    return {
+      dt,
+      kcal: Math.round(sum(dayLogs, "kcal")),
+      p: r1(sum(dayLogs, "p")),
+      c: r1(sum(dayLogs, "c")),
+      f: r1(sum(dayLogs, "f")),
+      w: num(water[dt] || 0),
+      count: dayLogs.length
+    };
+  });
+
+  const activeDays = series.filter(d => d.kcal > 0 || d.w > 0);
+  const totKcal = series.reduce((s, d) => s + d.kcal, 0);
+  const totP = r1(series.reduce((s, d) => s + d.p, 0));
+  const totC = r1(series.reduce((s, d) => s + d.c, 0));
+  const totF = r1(series.reduce((s, d) => s + d.f, 0));
+  const totW = series.reduce((s, d) => s + d.w, 0);
+  const totEntries = series.reduce((s, d) => s + d.count, 0);
+
+  $("streakDays").textContent = activeDays.length + " / " + series.length;
+  $("weekAvg").textContent = activeDays.length ? Math.round(totKcal / activeDays.length) : 0;
+  $("totalLogs").textContent = totEntries;
+
+  $("progTotals").replaceChildren(
+    ...[
+      ["Total kcal", totKcal],
+      ["Protein", totP + "g"],
+      ["Carbs", totC + "g"],
+      ["Water", (totW / 1000).toFixed(1) + "L"]
+    ].map(([lbl, val]) => {
+      const k = el("div", null, "kpi");
+      k.append(el("b", String(val)), el("span", lbl));
+      return k;
+    })
+  );
+
+  const vals = series.map(d => d[progMetric]);
+  const maxVal = Math.max(progMetric === "kcal" ? goal : 10, ...vals, 1);
+  const colorMap = { kcal: "var(--accent)", p: "var(--prot)", c: "var(--carb)", f: "var(--fat)", w: "var(--fat)" };
+  const col = colorMap[progMetric] || "var(--accent)";
+  const W = 360, H = 140, padB = 22, padT = 14, chartH = H - padB - padT;
+  const barW = Math.max(6, Math.min(28, (W - 20) / Math.max(1, series.length) - 4));
+  const step = (W - 16) / Math.max(1, series.length);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:150px;display:block">`;
+  if (progMetric === "kcal") {
+    const gy = padT + chartH * (1 - goal / maxVal);
+    svg += `<line x1="8" y1="${gy.toFixed(1)}" x2="${W - 8}" y2="${gy.toFixed(1)}" stroke="var(--mute)" stroke-dasharray="4 4" stroke-opacity="0.45"/>`;
+  }
+  series.forEach((d, i) => {
+    const v = d[progMetric];
+    const bh = v > 0 ? Math.max(4, (v / maxVal) * chartH) : 2;
+    const x = 8 + i * step + (step - barW) / 2;
+    const y = padT + chartH - bh;
+    const fill = (progMetric === "kcal" && v > goal) ? "var(--over)" : (v > 0 ? col : "var(--line)");
+    svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}"/>`;
+    if (series.length <= 10 || i === 0 || i === series.length - 1 || i % Math.ceil(series.length / 5) === 0) {
+      const lbl = series.length === 1 ? "Today" : d.dt.slice(5);
+      svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="var(--mute)">${lbl}</text>`;
+    }
+    if (series.length <= 7 && v > 0) {
+      svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(10, y - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">${v}</text>`;
+    }
+  });
+  svg += `</svg>`;
+  $("progChart").innerHTML = svg;
+}
+document.querySelectorAll("#progRange [data-range]").forEach(b => b.onclick = () => { progDays = Number(b.dataset.range); renderProgress() });
+document.querySelectorAll("#progMetric [data-metric]").forEach(b => b.onclick = () => { progMetric = b.dataset.metric; renderProgress() });
 $("prev").onclick = () => { offset--; render() }; $("next").onclick = () => { offset++; render() };
 $("goal").onchange = () => { goal = Math.max(1000, Math.min(6000, Number($("goal").value) || 2000)); store("pl.goal", goal); render() };
 [["goalP", "p"], ["goalC", "c"], ["goalF", "f"]].forEach(([id, k]) => {
@@ -380,24 +486,46 @@ function downloadBlob(name, type, text) {
   a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
 const csvCell = v => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s };
+$("expTo").value = key(new Date());
+$("expFrom").value = key(dayAt(-6));
 $("csv").onclick = () => {
-  if (!logs.length) { say("Nothing in the log to export yet."); return }
+  const from = $("expFrom").value || "0000-00-00", to = $("expTo").value || "9999-99-99";
+  const inRange = logs.filter(e => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+  const waterDates = Object.keys(water).filter(d => d >= from && d <= to && water[d] > 0);
+  if (!inRange.length && !waterDates.length) { say("Nothing logged in that date range."); return }
+
   const rows = [["Date", "Time", "Meal", "Food", "Grams", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"]];
-  logs.slice().sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at).forEach(e => {
+  inRange.forEach(e => {
     const t = e.at ? new Date(e.at).toTimeString().slice(0, 5) : "";
     rows.push([e.date, t, e.meal, e.name, r1(e.g), Math.round(e.kcal), r1(e.p), r1(e.c), r1(e.f)]);
   });
-  downloadBlob("plate-log-" + key(new Date()) + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
+
+  rows.push([]);
+  rows.push(["DAILY SUMMARY", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)"]);
+  const allDates = Array.from(new Set([...inRange.map(e => e.date), ...waterDates])).sort();
+  let gK = 0, gP = 0, gC = 0, gF = 0, gW = 0;
+  allDates.forEach(dt => {
+    const dl = inRange.filter(e => e.date === dt);
+    const dk = Math.round(sum(dl, "kcal")), dp = r1(sum(dl, "p")), dc = r1(sum(dl, "c")), df = r1(sum(dl, "f")), dw = num(water[dt] || 0);
+    gK += dk; gP += dp; gC += dc; gF += df; gW += dw;
+    rows.push([dt, dk, dp, dc, df, dw]);
+  });
+  rows.push(["RANGE TOTAL", Math.round(gK), r1(gP), r1(gC), r1(gF), Math.round(gW)]);
+
+  downloadBlob("plate-export-" + from + "-to-" + to + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
   say("Excel CSV exported.");
 };
 $("dljson").onclick = () => {
-  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, taught, custom }));
+  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water }));
   say("Backup file downloaded.");
 };
 function restoreData(t) {
   const d = JSON.parse(t);
-  logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
-  store("pl.log", logs); store("pl.goal", goal); store("pl.taught", taught); store("pl.custom", custom);
+  logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; macroGoals = d.macroGoals || macroGoals;
+  taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
+  combos = Array.isArray(d.combos) ? d.combos : combos; water = d.water || water;
+  store("pl.log", logs); store("pl.goal", goal); store("pl.macros", macroGoals);
+  store("pl.taught", taught); store("pl.custom", custom); store("pl.combos", combos); store("pl.water", water);
   fillList(); render(); say("Backup restored.");
 }
 $("uljson").onchange = async e => {
@@ -405,7 +533,7 @@ $("uljson").onchange = async e => {
   try { restoreData(await f.text()) } catch (err) { say("That backup file could not be read.") }
   e.target.value = "";
 };
-$("export").onclick = async () => { const t = JSON.stringify({ logs, goal, taught, custom }); try { await navigator.clipboard.writeText(t); say("Backup copied. Paste it into a note or message to keep it.") } catch (e) { window.prompt("Copy this backup:", t) } };
+$("export").onclick = async () => { const t = JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water }); try { await navigator.clipboard.writeText(t); say("Backup copied. Paste it into a note or message to keep it.") } catch (e) { window.prompt("Copy this backup:", t) } };
 $("import").onclick = () => { const t = window.prompt("Paste your backup here:"); if (!t) return; try { restoreData(t) } catch (e) { say("That backup could not be read.") } };
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
