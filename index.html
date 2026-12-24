@@ -227,11 +227,30 @@ button:disabled{opacity:.45;cursor:default;transform:none}
   <video id="introVid" playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=" src="intro.mp4"></video>
   <audio id="introAud" preload="auto"></audio>
 </div>
+<div id="authOverlay" hidden style="position:fixed;inset:0;z-index:90;background:var(--bg);background-image:var(--bg-grad);display:flex;align-items:center;justify-content:center;padding:20px">
+  <section class="card" style="width:100%;max-width:400px">
+    <div class="row" style="gap:10px">
+      <img src="icon-192.png" alt="" style="width:36px;height:36px;border-radius:10px;object-fit:cover">
+      <div>
+        <h2 id="authTitle">Welcome to Bokkalo Diet</h2>
+        <p class="mute" id="authSub">Create your local profile (stored on this device only)</p>
+      </div>
+    </div>
+    <input id="authName" placeholder="Your Name (shown at top of app)" autocomplete="name">
+    <input id="authUser" placeholder="Username" autocomplete="username">
+    <input id="authPass" type="password" placeholder="Password" autocomplete="current-password">
+    <p id="authErr" class="mute" style="color:var(--over);font-weight:600" hidden></p>
+    <button id="authSubmit" class="main" type="button">Continue</button>
+  </section>
+</div>
 <main>
   <header style="flex-wrap:wrap;gap:8px">
     <div class="row" style="gap:8px;flex-wrap:nowrap">
       <img src="icon-192.png" alt="" style="width:28px;height:28px;border-radius:8px;object-fit:cover;flex-shrink:0">
-      <strong style="font-size:16px;font-weight:800;letter-spacing:-.02em;white-space:nowrap">Bokkalo Diet</strong>
+      <div style="line-height:1.1">
+        <strong style="font-size:15.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;display:block">Bokkalo Diet</strong>
+        <span id="userGreet" class="mute" style="font-size:11.5px;font-weight:650;display:block" hidden></span>
+      </div>
     </div>
     <div class="hdr-right">
       <div class="day-pill">
@@ -263,10 +282,22 @@ button:disabled{opacity:.45;cursor:default;transform:none}
     </div>
     <div id="setTabs" class="chips" style="gap:6px">
       <button class="chip" data-stab="intro" aria-pressed="true" type="button">Intro &amp; Audio</button>
+      <button class="chip" data-stab="account" aria-pressed="false" type="button">Account</button>
       <button class="chip" data-stab="sim" aria-pressed="false" type="button">Photo SIM</button>
       <button class="chip" data-stab="tares" aria-pressed="false" type="button">Plate Tares</button>
       <button class="chip" data-stab="rems" aria-pressed="false" type="button">Reminders</button>
       <button class="chip" data-stab="storage" aria-pressed="false" type="button">Storage &amp; Clear</button>
+    </div>
+
+    <div data-spanel="account" hidden style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13.5px">Local Profile</strong>
+      <input id="accName" placeholder="Your Name" class="grow" style="padding:8px 10px;font-size:13.5px">
+      <input id="accNewPass" type="password" placeholder="New password (leave blank to keep)" class="grow" style="padding:8px 10px;font-size:13.5px">
+      <div class="row" style="gap:6px">
+        <button id="accSaveBtn" class="main grow" type="button">Save Profile</button>
+        <button id="accLogoutBtn" class="pill-btn" type="button">Lock / Log out</button>
+      </div>
+      <span id="accStatus" class="mute" style="font-size:12px" hidden></span>
     </div>
 
     <div data-spanel="intro" style="display:flex;flex-direction:column;gap:12px">
@@ -535,6 +566,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <h2>Weight &amp; Steps</h2>
         <div class="row" style="gap:6px">
           <span class="mute" id="trackDisp">Not logged today</span>
+          <button id="autoStepsBtn" class="pill-btn" type="button">Auto Steps</button>
           <button id="tReset" class="pill-btn" type="button">Reset</button>
         </div>
       </div>

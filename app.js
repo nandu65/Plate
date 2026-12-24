@@ -1093,6 +1093,91 @@ if (window.AndroidBridge && AndroidBridge.consumeWidgetWater) {
     if (addedW > 0) { const tk = key(new Date()); water[tk] = num(water[tk] || 0) + addedW; store("pl.water", water); }
   } catch (e) {}
 }
+
+/* ---------- local account (name, username, password) ---------- */
+function hashPass(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16);
+}
+let auth = load("pl.auth", null);
+function renderAuthUI() {
+  const ov = $("authOverlay");
+  if (!auth) {
+    ov.hidden = false;
+    $("authTitle").textContent = "Welcome to Bokkalo Diet";
+    $("authSub").textContent = "Create your local profile (stored on this device only)";
+    $("authName").hidden = false;
+    $("authSubmit").textContent = "Create Local Profile";
+  } else if (!auth.loggedIn) {
+    ov.hidden = false;
+    $("authTitle").textContent = "Sign in to Bokkalo Diet";
+    $("authSub").textContent = "Enter your local username and password";
+    $("authName").hidden = true;
+    $("authSubmit").textContent = "Sign In";
+  } else {
+    ov.hidden = true;
+    $("userGreet").hidden = !auth.name;
+    $("userGreet").textContent = auth.name ? ("Hi, " + auth.name) : "";
+    $("accName").value = auth.name || "";
+  }
+}
+$("authSubmit").onclick = () => {
+  const u = $("authUser").value.trim(), p = $("authPass").value, err = $("authErr");
+  if (!auth) {
+    const n = $("authName").value.trim();
+    if (!n || !u || !p) { err.hidden = false; err.textContent = "Enter your name, username, and password."; return }
+    auth = { name: n, user: u, passHash: hashPass(u + ":" + p), loggedIn: true };
+    store("pl.auth", auth); err.hidden = true; $("authPass").value = ""; renderAuthUI();
+  } else {
+    if (u !== auth.user || hashPass(u + ":" + p) !== auth.passHash) {
+      err.hidden = false; err.textContent = "Incorrect username or password."; return;
+    }
+    auth.loggedIn = true; store("pl.auth", auth); err.hidden = true; $("authPass").value = ""; renderAuthUI();
+  }
+};
+$("accSaveBtn").onclick = () => {
+  if (!auth) return;
+  const n = $("accName").value.trim(), np = $("accNewPass").value;
+  if (n) auth.name = n;
+  if (np) auth.passHash = hashPass(auth.user + ":" + np);
+  store("pl.auth", auth); $("accNewPass").value = ""; renderAuthUI();
+  $("accStatus").hidden = false; $("accStatus").textContent = "Profile updated.";
+};
+$("accLogoutBtn").onclick = () => {
+  if (!auth) return;
+  auth.loggedIn = false; store("pl.auth", auth); $("settingsCard").hidden = true; renderAuthUI();
+};
+renderAuthUI();
+
+/* ---------- automatic step counter sync ---------- */
+function syncStepsFromSensor() {
+  if (!window.AndroidBridge || !AndroidBridge.getTodaySteps) return;
+  try {
+    const s = Number(AndroidBridge.getTodaySteps()) || 0;
+    if (s > 0) {
+      const tk = key(new Date());
+      const curT = track[tk] || { wt: 0, steps: 0 };
+      if (s > (curT.steps || 0)) {
+        track[tk] = { wt: curT.wt || 0, steps: s };
+        store("pl.track", track);
+        render();
+      }
+    }
+  } catch (e) {}
+}
+$("autoStepsBtn").onclick = () => {
+  if (window.AndroidBridge && AndroidBridge.requestStepPermission) {
+    AndroidBridge.requestStepPermission();
+    setTimeout(syncStepsFromSensor, 600);
+    say("Automatic step counting enabled.");
+  } else {
+    say("Automatic step sensor works in the Android app.");
+  }
+};
+syncStepsFromSensor();
+setInterval(syncStepsFromSensor, 15000);
+
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 updateSyncUI(); render(); init();
 

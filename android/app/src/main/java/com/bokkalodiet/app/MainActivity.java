@@ -12,6 +12,10 @@ import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -42,12 +46,16 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements SensorEventListener {
     private static final int FILE_CHOOSER_REQ = 101;
     private static final int CAMERA_PERM_REQ = 102;
+    private static final int STEPS_PERM_REQ = 104;
+    private static final int FIXED_PORT = 27182;
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
@@ -55,6 +63,8 @@ public class MainActivity extends Activity {
     private ServerSocket serverSocket;
     private volatile boolean running = true;
     private int port;
+    private SensorManager sensorManager;
+    private Sensor stepSensor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -177,6 +187,54 @@ public class MainActivity extends Activity {
         });
 
         webView.loadUrl("http://127.0.0.1:" + port + "/index.html");
+        initStepSensor();
+    }
+
+    private void initStepSensor() {
+        if (Build.VERSION.SDK_INT >= 29 &&
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager != null) {
+            stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+            if (stepSensor != null) {
+                sensorManager.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL);
+            }
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_STEP_COUNTER) return;
+        int rawTotal = Math.round(event.values[0]);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        SharedPreferences sp = getSharedPreferences("bokkalo_steps", Context.MODE_PRIVATE);
+        String savedDate = sp.getString("date", "");
+        int base = sp.getInt("base", -1);
+        int savedSteps = sp.getInt("steps", 0);
+
+        if (!today.equals(savedDate) || base < 0) {
+            sp.edit().putString("date", today).putInt("base", rawTotal).putInt("steps", 0).apply();
+        } else if (rawTotal < base) {
+            // Device rebooted: keep today's accumulated steps and reset base
+            int newBase = Math.max(0, rawTotal - savedSteps);
+            sp.edit().putInt("base", newBase).putInt("steps", Math.max(savedSteps, rawTotal)).apply();
+        } else {
+            int todaySteps = Math.max(0, rawTotal - base);
+            sp.edit().putInt("steps", todaySteps).apply();
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] grants) {
+        super.onRequestPermissionsResult(req, perms, grants);
+        if (req == STEPS_PERM_REQ && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
+            initStepSensor();
+        }
     }
 
     @Override
@@ -208,6 +266,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         running = false;
+        if (sensorManager != null) sensorManager.unregisterListener(this);
         try { if (serverSocket != null) serverSocket.close(); } catch (Exception ignored) {}
         super.onDestroy();
     }
@@ -309,12 +368,45 @@ public class MainActivity extends Activity {
             if (p > 0) sp.edit().putInt("pendingWaterMl", 0).apply();
             return p;
         }
+
+        @JavascriptInterface
+        public int getTodaySteps() {
+            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+            SharedPreferences sp = getSharedPreferences("bokkalo_steps", Context.MODE_PRIVATE);
+            if (!today.equals(sp.getString("date", ""))) return 0;
+            return sp.getInt("steps", 0);
+        }
+
+        @JavascriptInterface
+        public boolean hasStepPermission() {
+            return Build.VERSION.SDK_INT < 29 ||
+                checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void requestStepPermission() {
+            if (Build.VERSION.SDK_INT >= 29 &&
+                checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, STEPS_PERM_REQ);
+            } else {
+                runOnUiThread(() -> initStepSensor());
+            }
+        }
     }
 
     private void startLocalServer() {
         try {
-            serverSocket = new ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"));
-            port = serverSocket.getLocalPort();
+            for (int p = FIXED_PORT; p < FIXED_PORT + 10; p++) {
+                try {
+                    serverSocket = new ServerSocket(p, 32, InetAddress.getByName("127.0.0.1"));
+                    port = p;
+                    break;
+                } catch (Exception ignored) {}
+            }
+            if (serverSocket == null) {
+                serverSocket = new ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"));
+                port = serverSocket.getLocalPort();
+            }
             Thread t = new Thread(() -> {
                 while (running) {
                     try {
