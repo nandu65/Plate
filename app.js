@@ -1182,7 +1182,15 @@ function applyFontScale(sc) {
 applyFontScale(fontScale);
 $("optFontScale").oninput = () => { applyFontScale($("optFontScale").value); store("pl.fontScale", fontScale); };
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+if ("serviceWorker" in navigator) {
+  if (window.AndroidBridge) {
+    navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).then(() => {
+      if ("caches" in window) caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k))));
+    }).catch(() => {});
+  } else {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
 render(); init();
 
 /* ---------- intro splash (16:9 video + audio + custom media + floating foods) ---------- */
