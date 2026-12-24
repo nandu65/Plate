@@ -194,6 +194,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void initStepSensor() {
         if (Build.VERSION.SDK_INT >= 29 &&
             checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, STEPS_PERM_REQ);
             return;
         }
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);

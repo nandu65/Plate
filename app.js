@@ -1416,6 +1416,9 @@ renderAuthUI();
 function syncStepsFromSensor() {
   if (!window.AndroidBridge || !AndroidBridge.getTodaySteps) return;
   try {
+    if (AndroidBridge.hasStepPermission && AndroidBridge.hasStepPermission()) {
+      $("autoStepsBtn").hidden = true;
+    }
     const s = Number(AndroidBridge.getTodaySteps()) || 0;
     if (s > 0) {
       const tk = key(new Date());
@@ -1428,6 +1431,8 @@ function syncStepsFromSensor() {
     }
   } catch (e) {}
 }
+window.addEventListener("focus", syncStepsFromSensor);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncStepsFromSensor(); });
 $("autoStepsBtn").onclick = () => {
   if (window.AndroidBridge && AndroidBridge.requestStepPermission) {
     AndroidBridge.requestStepPermission();
