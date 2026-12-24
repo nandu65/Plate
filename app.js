@@ -852,22 +852,73 @@ $("cadd").onclick = () => {
   $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = ""; $("cfb").value = "";
   say(n + " added with macros. Search it by name.");
 };
-function downloadBlob(name, type, text) {
-  const b = new Blob([text], { type }), u = URL.createObjectURL(b), a = document.createElement("a");
+function downloadBlob(name, type, data) {
+  const b = new Blob([data], { type }), u = URL.createObjectURL(b), a = document.createElement("a");
   a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
 const csvCell = v => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s };
 $("expTo").value = key(new Date());
 $("expFrom").value = key(dayAt(-6));
 const xmlEsc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const xCell = (v, type = "String", style = "cell") => `<Cell ss:StyleID="${style}"><Data ss:Type="${type}">${xmlEsc(v)}</Data></Cell>`;
-const xRow = (cells, h = 22) => `<Row ss:Height="${h}">${cells.join("")}</Row>`;
+const colRef = idx => { let s = ""; idx++; while (idx > 0) { const m = (idx - 1) % 26; s = String.fromCharCode(65 + m) + s; idx = Math.floor((idx - 1) / 26); } return s; };
+
+function makeXlsxSheet(cols, rows) {
+  const colXml = cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
+  const rowXml = rows.map((r, ri) => {
+    const cells = r.map((c, ci) => {
+      const ref = colRef(ci) + (ri + 1), st = c.s || 0;
+      if (c.t === "n") return `<c r="${ref}" s="${st}"><v>${Number(c.v) || 0}</v></c>`;
+      return `<c r="${ref}" t="inlineStr" s="${st}"><is><t>${xmlEsc(c.v)}</t></is></c>`;
+    }).join("");
+    return `<row r="${ri + 1}">${cells}</row>`;
+  }).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${colXml}</cols><sheetData>${rowXml}</sheetData></worksheet>`;
+}
+
+const CRC_TAB = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c; }
+  return t;
+})();
+const crc32 = bytes => { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TAB[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+
+function buildZip(entries) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  entries.forEach(([name, content]) => {
+    const nb = enc.encode(name), db = typeof content === "string" ? enc.encode(content) : content;
+    const crc = crc32(db), sz = db.length;
+    const lh = new Uint8Array(30 + nb.length), lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(8, 0, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, sz, true); lv.setUint32(22, sz, true);
+    lv.setUint16(26, nb.length, true); lh.set(nb, 30);
+    parts.push(lh, db);
+
+    const cd = new Uint8Array(46 + nb.length), cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, sz, true); cv.setUint32(24, sz, true);
+    cv.setUint16(28, nb.length, true); cv.setUint32(42, offset, true); cd.set(nb, 46);
+    central.push(cd);
+    offset += lh.length + sz;
+  });
+  const cdSz = central.reduce((s, c) => s + c.length, 0);
+  const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSz, true); ev.setUint32(16, offset, true);
+  const out = new Uint8Array(offset + cdSz + 22);
+  let pos = 0;
+  parts.forEach(p => { out.set(p, pos); pos += p.length; });
+  central.forEach(c => { out.set(c, pos); pos += c.length; });
+  out.set(eocd, pos);
+  return out;
+}
 
 function getExportRange() {
   const from = $("expFrom").value || "0000-00-00", to = $("expTo").value || "9999-99-99";
   const inRange = logs.filter(e => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
-  const waterDates = Object.keys(water).filter(d => d >= from && d <= to && water[d] > 0);
-  const allDates = Array.from(new Set([...inRange.map(e => e.date), ...waterDates])).sort();
+  const extraDates = [...Object.keys(water).filter(d => water[d] > 0), ...Object.keys(track).filter(d => track[d] && (track[d].wt > 0 || track[d].steps > 0))].filter(d => d >= from && d <= to);
+  const allDates = Array.from(new Set([...inRange.map(e => e.date), ...extraDates])).sort();
   return { from, to, inRange, allDates };
 }
 
@@ -875,94 +926,126 @@ $("csv").onclick = () => {
   const { from, to, inRange, allDates } = getExportRange();
   if (!allDates.length) { say("Nothing logged in that date range."); return }
 
-  let gK = 0, gP = 0, gC = 0, gF = 0, gW = 0, gG = 0;
-  const sumRows = allDates.map((dt, idx) => {
+  const C = (v, t = "s", s = 2) => ({ v, t, s });
+  let gK = 0, gP = 0, gC = 0, gF = 0, gFb = 0, gW = 0, gG = 0;
+
+  const s1Rows = [
+    [C("Bokkalo Diet - Daily Summary (" + from + " to " + to + ")", "s", 1)],
+    ["Date", "Items", "Calories (kcal)", "Goal (kcal)", "Remaining / Over", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", "Water (ml)", "Weight (kg)", "Steps", "Status"].map(h => C(h, "s", 1))
+  ];
+  const s3Rows = [
+    [C("Bokkalo Diet - Water & Activity (" + from + " to " + to + ")", "s", 1)],
+    ["Date", "Water (ml)", "Weight (kg)", "Steps"].map(h => C(h, "s", 1))
+  ];
+
+  allDates.forEach((dt, idx) => {
     const dl = inRange.filter(e => e.date === dt);
-    const dk = Math.round(sum(dl, "kcal")), dp = r1(sum(dl, "p")), dc = r1(sum(dl, "c")), df = r1(sum(dl, "f")), dw = num(water[dt] || 0), tr = track[dt] || {};
-    gK += dk; gP += dp; gC += dc; gF += df; gW += dw;
-    const rem = goal - dk, st = dk <= goal ? "On Track" : "Over Goal";
-    const s = idx % 2 ? "alt" : "cell", sn = idx % 2 ? "altN" : "num";
-    return xRow([
-      xCell(dt, "String", s), xCell(dl.length, "Number", sn), xCell(dk, "Number", sn), xCell(goal, "Number", sn),
-      xCell(rem, "Number", sn), xCell(dp, "Number", sn), xCell(dc, "Number", sn), xCell(df, "Number", sn),
-      xCell(dw, "Number", sn), xCell(tr.wt || 0, "Number", sn), xCell(tr.steps || 0, "Number", sn), xCell(st, "String", dk <= goal ? "ok" : "warn")
+    const dk = Math.round(sum(dl, "kcal")), dp = r1(sum(dl, "p")), dc = r1(sum(dl, "c")), df = r1(sum(dl, "f")), dfb = r1(sum(dl, "fb")), dw = num(water[dt] || 0), tr = track[dt] || {};
+    gK += dk; gP += dp; gC += dc; gF += df; gFb += dfb; gW += dw;
+    const st = idx % 2 ? 3 : 2;
+    s1Rows.push([
+      C(dt, "s", st), C(dl.length, "n", st), C(dk, "n", st), C(goal, "n", st), C(goal - dk, "n", st),
+      C(dp, "n", st), C(dc, "n", st), C(df, "n", st), C(dfb, "n", st),
+      C(dw, "n", st), C(tr.wt || 0, "n", st), C(tr.steps || 0, "n", st), C(dk <= goal ? "On Track" : "Over Goal", "s", st)
     ]);
+    s3Rows.push([C(dt, "s", st), C(dw, "n", st), C(tr.wt || 0, "n", st), C(tr.steps || 0, "n", st)]);
   });
+  s1Rows.push([
+    C("RANGE TOTAL", "s", 4), C(inRange.length, "n", 4), C(Math.round(gK), "n", 4), C(goal * allDates.length, "n", 4),
+    C(goal * allDates.length - Math.round(gK), "n", 4), C(r1(gP), "n", 4), C(r1(gC), "n", 4), C(r1(gF), "n", 4), C(r1(gFb), "n", 4),
+    C(Math.round(gW), "n", 4), C("", "s", 4), C("", "s", 4), C(allDates.length + " days", "s", 4)
+  ]);
 
-  const mealRows = inRange.map((e, idx) => {
-    const t = e.at ? new Date(e.at).toTimeString().slice(0, 5) : "";
-    const s = idx % 2 ? "alt" : "cell", sn = idx % 2 ? "altN" : "num";
+  const s2Rows = [
+    [C("Bokkalo Diet - Meal Log (" + from + " to " + to + ")", "s", 1)],
+    ["Date", "Time", "Meal", "Tag", "Food", "Grams (g)", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)"].map(h => C(h, "s", 1))
+  ];
+  inRange.forEach((e, idx) => {
+    const t = e.at ? new Date(e.at).toTimeString().slice(0, 5) : "", st = idx % 2 ? 3 : 2;
     gG += num(e.g);
-    const fname = e.name.replace(/\b\w/g, c => c.toUpperCase());
-    return xRow([
-      xCell(e.date, "String", s), xCell(t, "String", s), xCell(e.meal + (e.tag ? " (" + e.tag + ")" : ""), "String", s), xCell(fname, "String", s),
-      xCell(r1(e.g), "Number", sn), xCell(Math.round(e.kcal), "Number", sn),
-      xCell(r1(e.p), "Number", sn), xCell(r1(e.c), "Number", sn), xCell(r1(e.f), "Number", sn)
+    s2Rows.push([
+      C(e.date, "s", st), C(t, "s", st), C(e.meal, "s", st), C(e.tag || "", "s", st),
+      C(e.name.replace(/\b\w/g, ch => ch.toUpperCase()), "s", st), C(r1(e.g), "n", st), C(Math.round(e.kcal), "n", st),
+      C(r1(e.p), "n", st), C(r1(e.c), "n", st), C(r1(e.f), "n", st), C(r1(e.fb || 0), "n", st)
     ]);
   });
+  s2Rows.push([
+    C("TOTAL", "s", 4), C("", "s", 4), C(inRange.length + " items", "s", 4), C("", "s", 4), C("", "s", 4),
+    C(r1(gG), "n", 4), C(Math.round(gK), "n", 4), C(r1(gP), "n", 4), C(r1(gC), "n", 4), C(r1(gF), "n", 4), C(r1(gFb), "n", 4)
+  ]);
 
-  const xls = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="title"><Font ss:Bold="1" ss:Size="14" ss:Color="#1B7F4B"/></Style>
-  <Style ss:ID="sub"><Font ss:Size="10" ss:Color="#666666"/></Style>
-  <Style ss:ID="hdr"><Font ss:Bold="1" ss:Size="10" ss:Color="#FFFFFF"/><Interior ss:Color="#1B7F4B" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#145E37"/></Borders></Style>
-  <Style ss:ID="cell"><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
-  <Style ss:ID="num"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
-  <Style ss:ID="alt"><Interior ss:Color="#F7F4EC" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
-  <Style ss:ID="altN"><Interior ss:Color="#F7F4EC" ss:Pattern="Solid"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
-  <Style ss:ID="tot"><Font ss:Bold="1"/><Interior ss:Color="#E8F3EC" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B7F4B"/></Borders></Style>
-  <Style ss:ID="totN"><Font ss:Bold="1"/><Interior ss:Color="#E8F3EC" ss:Pattern="Solid"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1B7F4B"/></Borders></Style>
-  <Style ss:ID="ok"><Font ss:Bold="1" ss:Color="#1B7F4B"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
-  <Style ss:ID="warn"><Font ss:Bold="1" ss:Color="#D93829"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E6E2D8"/></Borders></Style>
- </Styles>
- <Worksheet ss:Name="Daily Summary">
-  <Table>
-   <Column ss:Width="90"/><Column ss:Width="85"/><Column ss:Width="95"/><Column ss:Width="90"/><Column ss:Width="105"/><Column ss:Width="80"/><Column ss:Width="80"/><Column ss:Width="75"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="75"/><Column ss:Width="85"/>
-   ${xRow([xCell("Bokkalo Diet — Nutrition, Water & Activity Summary", "String", "title")], 26)}
-   ${xRow([xCell("Range: " + from + " to " + to + "  |  Daily Goal: " + goal + " kcal", "String", "sub")], 18)}
-   ${xRow([xCell("", "String", "sub")], 8)}
-   ${xRow(["Date", "Items", "Calories (kcal)", "Goal (kcal)", "Remaining / Over", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)", "Weight (kg)", "Steps", "Status"].map(h => xCell(h, "String", "hdr")), 26)}
-   ${sumRows.join("")}
-   ${xRow([
-     xCell("RANGE TOTAL", "String", "tot"), xCell(inRange.length, "Number", "totN"), xCell(Math.round(gK), "Number", "totN"),
-     xCell(goal * allDates.length, "Number", "totN"), xCell(goal * allDates.length - Math.round(gK), "Number", "totN"),
-     xCell(r1(gP), "Number", "totN"), xCell(r1(gC), "Number", "totN"), xCell(r1(gF), "Number", "totN"),
-     xCell(Math.round(gW), "Number", "totN"), xCell("", "String", "tot"), xCell("", "String", "tot"), xCell(allDates.length + " days", "String", "tot")
-   ], 24)}
-  </Table>
- </Worksheet>
- <Worksheet ss:Name="Meal Log">
-  <Table>
-   <Column ss:Width="90"/><Column ss:Width="65"/><Column ss:Width="90"/><Column ss:Width="190"/><Column ss:Width="85"/><Column ss:Width="100"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="80"/>
-   ${xRow([xCell("Bokkalo Diet — Detailed Meal Log", "String", "title")], 26)}
-   ${xRow([xCell("Range: " + from + " to " + to, "String", "sub")], 18)}
-   ${xRow([xCell("", "String", "sub")], 8)}
-   ${xRow(["Date", "Time", "Meal", "Food", "Grams (g)", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"].map(h => xCell(h, "String", "hdr")), 26)}
-   ${mealRows.join("")}
-   ${xRow([
-     xCell("TOTAL", "String", "tot"), xCell("", "String", "tot"), xCell(inRange.length + " items", "String", "tot"), xCell("", "String", "tot"),
-     xCell(r1(gG), "Number", "totN"), xCell(Math.round(gK), "Number", "totN"),
-     xCell(r1(gP), "Number", "totN"), xCell(r1(gC), "Number", "totN"), xCell(r1(gF), "Number", "totN")
-   ], 24)}
-  </Table>
- </Worksheet>
-</Workbook>`;
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+ <fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
+ <fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1B7F4B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7F4EC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F3EC"/></patternFill></fill></fills>
+ <borders count="2"><border/><border><bottom style="thin"><color rgb="FFE6E2D8"/></bottom></border></borders>
+ <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+ <cellXfs count="5">
+  <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+  <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+  <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+  <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>
+  <xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+ </cellXfs>
+</styleSheet>`;
 
-  downloadBlob("plate-report-" + from + "-to-" + to + ".xls", "application/vnd.ms-excel;charset=utf-8", xls);
-  say("Formatted Excel report exported.");
+  const ctXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+ <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+ <Default Extension="xml" ContentType="application/xml"/>
+ <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+ <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+ <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+ <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+ <Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>`;
+
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+ <sheets>
+  <sheet name="Daily Summary" sheetId="1" r:id="rId1"/>
+  <sheet name="Meal Log" sheetId="2" r:id="rId2"/>
+  <sheet name="Water and Activity" sheetId="3" r:id="rId3"/>
+ </sheets>
+</workbook>`;
+
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+ <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+ <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>
+ <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const xlsxBytes = buildZip([
+    ["[Content_Types].xml", ctXml],
+    ["_rels/.rels", relsXml],
+    ["xl/workbook.xml", wbXml],
+    ["xl/_rels/workbook.xml.rels", wbRels],
+    ["xl/styles.xml", stylesXml],
+    ["xl/worksheets/sheet1.xml", makeXlsxSheet([12, 8, 15, 12, 16, 12, 12, 10, 10, 12, 12, 10, 12], s1Rows)],
+    ["xl/worksheets/sheet2.xml", makeXlsxSheet([12, 8, 12, 14, 28, 12, 15, 12, 12, 10, 10], s2Rows)],
+    ["xl/worksheets/sheet3.xml", makeXlsxSheet([12, 14, 14, 12], s3Rows)]
+  ]);
+
+  downloadBlob("bokkalo-report-" + from + "-to-" + to + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsxBytes);
+  say("Excel (.xlsx) exported.");
 };
 
 $("rawCsv").onclick = () => {
   const { from, to, inRange, allDates } = getExportRange();
   if (!allDates.length) { say("Nothing logged in that date range."); return }
-  const rows = [["Date", "Time", "Meal", "Food", "Grams", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"]];
+  const rows = [["Date", "Time", "Meal", "Tag", "Food", "Grams", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)"]];
   inRange.forEach(e => {
     const t = e.at ? new Date(e.at).toTimeString().slice(0, 5) : "";
-    rows.push([e.date, t, e.meal, e.name, r1(e.g), Math.round(e.kcal), r1(e.p), r1(e.c), r1(e.f)]);
+    rows.push([e.date, t, e.meal, e.tag || "", e.name, r1(e.g), Math.round(e.kcal), r1(e.p), r1(e.c), r1(e.f), r1(e.fb || 0)]);
   });
-  downloadBlob("plate-log-" + from + "-to-" + to + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
+  downloadBlob("bokkalo-log-" + from + "-to-" + to + ".csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n"));
   say("Raw CSV exported.");
 };
 $("exportFlags").onclick = async () => {
