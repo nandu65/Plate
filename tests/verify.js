@@ -60,6 +60,12 @@ check("HTML & JS contain required new UI IDs and handlers", () => {
   }
 });
 
+check("index.html div tags are balanced across all tab panels", () => {
+  const opens = (indexHtml.match(/<div\b/g) || []).length;
+  const closes = (indexHtml.match(/<\/div>/g) || []).length;
+  assert.strictEqual(opens, closes, `Unbalanced div tags: ${opens} opens vs ${closes} closes`);
+});
+
 check("XLSX export builder present with multi-sheet structure", () => {
   assert(appJs.includes("makeXlsxSheet") && appJs.includes("buildZip"));
   assert(appJs.includes("Daily Summary") && appJs.includes("Meal Log") && appJs.includes("Water & Activity"));
