@@ -404,7 +404,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 
   <!-- HOME TAB -->
   <div class="panel" data-panel="home">
-    <section class="card" aria-live="polite">
+    <section class="card" aria-live="polite" style="border-top:2px solid var(--accent)">
       <div class="card-head">
         <h2>Today's Count</h2>
         <div class="row" style="gap:6px">
@@ -492,9 +492,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       </div>
     </section>
 
-    <section class="card" style="padding:14px 16px;gap:10px">
-      <div class="card-head">
-        <span class="mute" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:11px">This Week</span>
+    <section class="card" style="padding:14px 16px;gap:10px;border-top:2px solid var(--accent2)">
         <span class="mute" id="targetDisp">2000 kcal goal</span>
       </div>
       <div id="weekStrip" class="week-strip"></div>
@@ -502,7 +500,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <div id="goalStreaks" class="chips" style="justify-content:center;gap:6px"></div>
     </section>
 
-    <section id="logCard" class="card">
+    <section id="logCard" class="card" style="border-top:2px solid var(--accent)">
       <div class="card-head">
         <h2>Log a meal</h2>
         <div class="row" style="gap:6px">
@@ -518,9 +516,9 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <span class="mute" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Recent</span>
         <div class="chips" id="recentChips"></div>
       </div>
-      <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"><button id="suggestBtn" class="pill-btn" type="button" title="Suggest foods for your remaining calories & protein">✨ What to eat?</button></div>
+      <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"><button id="suggestBtn" class="pill-btn" type="button" title="Suggest foods for your remaining calories & protein" style="background:rgba(230,147,30,.15);border-color:var(--carb);color:var(--carb)">✨ What to eat?</button></div>
       <div id="suggestBox" class="chips" hidden></div>
-      <div class="row" style="gap:6px"><input id="multiInput" class="grow" placeholder='Quick/Voice: "2 idli, 150g sambar, 1 cup chai"' style="padding:8px 10px;font-size:12.5px"><button id="multiLogBtn" class="pill-btn" type="button">Log All</button></div>
+      <div class="row" style="gap:6px"><input id="multiInput" class="grow" placeholder='Quick/Voice: "2 idli, 150g sambar, 1 cup chai"' style="padding:8px 10px;font-size:12.5px"><button id="multiLogBtn" class="pill-btn" type="button" style="background:var(--accent-soft);border-color:var(--accent);color:var(--accent)">Log All</button></div>
       <div class="row" style="gap:6px">
         <label class="pick cam-btn grow" style="padding:10px 12px;font-size:13.5px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -741,15 +739,20 @@ button:disabled{opacity:.45;cursor:default;transform:none}
   <!-- MY FOODS TAB -->
   <div class="panel" data-panel="foods" hidden>
     <div class="card-head" style="padding:0 2px"><button class="pill-btn back-home" type="button">‹ Back to Home</button></div>
-    <section class="card">
+    <section class="card" style="border-top:2px solid var(--accent)">
       <h2>Add your own food</h2>
       <p class="mute">Values are per 100 g. Your custom foods include full macros and appear in search.</p>
       <div class="row"><input id="cname" placeholder="Name (e.g. Home white rice)" class="grow"><input id="ckcal" type="number" min="0" step="any" placeholder="kcal / 100 g" style="width:120px"></div>
       <div class="row"><input id="cp" type="number" min="0" step="any" placeholder="Protein g" class="grow"><input id="cc" type="number" min="0" step="any" placeholder="Carbs g" class="grow"><input id="cf" type="number" min="0" step="any" placeholder="Fat g" class="grow"><input id="cfb" type="number" min="0" step="any" placeholder="Fiber g" class="grow"></div>
+      <div class="row" style="gap:8px">
+        <img id="cimgPrev" class="pick-thumb" alt="" hidden>
+        <label class="pick grow" style="font-size:13px;padding:8px 10px">📷 Optional food photo<input id="cimg" type="file" accept="image/*"></label>
+        <button id="cimgClear" class="pill-btn" type="button" hidden>✕</button>
+      </div>
       <div class="row"><button id="resetCustomForm" class="pill-btn" type="button">Clear</button><button class="main grow" id="cadd">Add</button></div>
     </section>
 
-    <section class="card">
+    <section class="card" style="border-top:2px solid var(--carb)">
       <h2>Homemade Recipe Calculator</h2>
       <p class="mute">Add raw ingredients and final cooked weight to compute exact per-100g nutrition.</p>
       <div class="row"><input id="recName" placeholder="Recipe name (e.g. Home Toor Dal)" class="grow"><input id="recFinalG" type="number" min="1" placeholder="Cooked g" style="width:105px"></div>
@@ -761,6 +764,11 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <div id="recIngResults" class="chips" hidden></div>
       <div id="recIngList" style="display:flex;flex-direction:column;gap:6px"></div>
       <p id="recPreview" class="mute" style="font-weight:650" hidden></p>
+      <div class="row" style="gap:8px">
+        <img id="recImgPrev" class="pick-thumb" alt="" hidden>
+        <label class="pick grow" style="font-size:13px;padding:8px 10px">📷 Optional recipe photo<input id="recImg" type="file" accept="image/*"></label>
+        <button id="recImgClear" class="pill-btn" type="button" hidden>✕</button>
+      </div>
       <div class="row"><button id="recSave" class="main grow" type="button" disabled>Save recipe to My Foods</button></div>
     </section>
 

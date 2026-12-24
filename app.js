@@ -1015,13 +1015,38 @@ $("saveComboBtn").onclick = () => {
 };
 
 /* ---------- own foods, export and backup ---------- */
+let customImgData = null, recImgData = null;
+function compressFoodImg(file) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s = Math.min(im.width, im.height), c = document.createElement("canvas");
+      c.width = 128; c.height = 128;
+      c.getContext("2d").drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 128, 128);
+      URL.revokeObjectURL(u);
+      res(c.toDataURL("image/jpeg", 0.72));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(); };
+    im.src = u;
+  });
+}
+$("cimg").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { customImgData = await compressFoodImg(f); $("cimgPrev").src = customImgData; $("cimgPrev").hidden = false; $("cimgClear").hidden = false; } catch (err) {}
+  e.target.value = "";
+};
+$("cimgClear").onclick = () => { customImgData = null; $("cimgPrev").hidden = true; $("cimgClear").hidden = true; };
+
 function renderCustom() {
   const entries = Object.entries(custom).sort((a, b) => a[0].localeCompare(b[0]));
   $("customlist").replaceChildren(...(entries.length ? entries.map(([n, v]) => {
     const r = el("div", null, "meal-card"), d = el("div", null, "meal-body");
+    if (v.img) { const im = el("img", null, "meal-thumb"); im.src = v.img; im.alt = ""; r.append(im); }
     const editBtn = el("button", "Edit", "pill-btn");
     editBtn.onclick = () => {
-      $("cname").value = n; $("ckcal").value = v.k; $("cp").value = v.p; $("cc").value = v.c; $("cf").value = v.f;
+      $("cname").value = n; $("ckcal").value = v.k; $("cp").value = v.p; $("cc").value = v.c; $("cf").value = v.f; $("cfb").value = v.fb || "";
+      customImgData = v.img || null;
+      if (customImgData) { $("cimgPrev").src = customImgData; $("cimgPrev").hidden = false; $("cimgClear").hidden = false; } else { $("cimgPrev").hidden = true; $("cimgClear").hidden = true; }
       $("cname").focus(); say("Editing " + n + ". Update values and tap Add.");
     };
     const x = el("button", "Remove", "rm-btn");
@@ -1032,13 +1057,16 @@ function renderCustom() {
 }
 $("resetCustomForm").onclick = () => {
   $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = ""; $("cfb").value = "";
+  customImgData = null; $("cimgPrev").hidden = true; $("cimgClear").hidden = true;
 };
 $("cadd").onclick = () => {
   const n = norm($("cname").value), kRaw = $("ckcal").value.trim();
   if (!n || kRaw === "") { say("Enter a food name and kcal per 100 g."); return }
   custom[n] = { k: num(kRaw), p: num($("cp").value), c: num($("cc").value), f: num($("cf").value), fb: num($("cfb").value) };
+  if (customImgData) custom[n].img = customImgData;
   store("pl.custom", custom); fillList();
   $("cname").value = ""; $("ckcal").value = ""; $("cp").value = ""; $("cc").value = ""; $("cf").value = ""; $("cfb").value = "";
+  customImgData = null; $("cimgPrev").hidden = true; $("cimgClear").hidden = true;
   say(n + " added with macros. Search it by name.");
 };
 function downloadBlob(name, type, data) {
@@ -1810,6 +1838,12 @@ $("recIngAdd").onclick = () => {
 };
 $("recName").oninput = renderRecipe;
 $("recFinalG").oninput = renderRecipe;
+$("recImg").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { recImgData = await compressFoodImg(f); $("recImgPrev").src = recImgData; $("recImgPrev").hidden = false; $("recImgClear").hidden = false; } catch (err) {}
+  e.target.value = "";
+};
+$("recImgClear").onclick = () => { recImgData = null; $("recImgPrev").hidden = true; $("recImgClear").hidden = true; };
 $("recSave").onclick = () => {
   const name = norm($("recName").value), totG = recIngs.reduce((s, i) => s + i.g, 0), finG = num($("recFinalG").value) || totG;
   if (!name || !recIngs.length || !finG) return;
@@ -1818,8 +1852,9 @@ $("recSave").onclick = () => {
   recIngs.forEach(i => { const f = all[i.name]; if (!f) return; tk += f.k * i.g / 100; tp += f.p * i.g / 100; tc += f.c * i.g / 100; tf += f.f * i.g / 100; tfb += (f.fb || 0) * i.g / 100; });
   const m = 100 / finG;
   custom[name] = { k: Math.round(tk * m), p: r1(tp * m), c: r1(tc * m), f: r1(tf * m), fb: r1(tfb * m) };
+  if (recImgData) custom[name].img = recImgData;
   store("pl.custom", custom); fillList();
-  recIngs = []; $("recName").value = ""; $("recFinalG").value = ""; renderRecipe();
+  recIngs = []; $("recName").value = ""; $("recFinalG").value = ""; recImgData = null; $("recImgPrev").hidden = true; $("recImgClear").hidden = true; renderRecipe();
   say("Saved recipe '" + name + "' to My Foods.");
 };
 
