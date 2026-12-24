@@ -34,10 +34,10 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:15px}
 body{
   margin:0;min-height:100%;width:100%;background:var(--bg);background-image:var(--bg-grad);
-  color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--ink);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   display:flex;flex-direction:column;align-items:center;overflow-x:hidden;
   padding-bottom:104px;
 }
@@ -262,10 +262,6 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <span style="color:var(--carb)">●</span>
         <span id="hdrStreak">0d</span>
       </div>
-      <button id="syncBtn" class="icon-btn" aria-label="Sync" title="Sync app & foods when online" style="position:relative">
-        <svg id="syncIco" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-        <span id="syncDot" style="position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent)"></span>
-      </button>
       <button id="themeBtn" class="icon-btn" aria-label="Switch theme" title="Switch Light / Dark theme">
         <svg id="themeIco" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
@@ -293,6 +289,10 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <strong style="font-size:13.5px">Local Profile</strong>
       <input id="accName" placeholder="Your Name" class="grow" style="padding:8px 10px;font-size:13.5px">
       <input id="accNewPass" type="password" placeholder="New password (leave blank to keep)" class="grow" style="padding:8px 10px;font-size:13.5px">
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);padding-top:4px">
+        <span class="row" style="justify-content:space-between"><span>Font size</span><strong id="fontDisp" style="color:var(--ink)">100%</strong></span>
+        <input id="optFontScale" type="range" min="100" max="150" step="5" value="100" style="width:100%;padding:0;accent-color:var(--accent)">
+      </label>
       <div class="row" style="gap:6px">
         <button id="accSaveBtn" class="main grow" type="button">Save Profile</button>
         <button id="accLogoutBtn" class="pill-btn" type="button">Lock / Log out</button>
@@ -425,6 +425,10 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <label class="goal-row" style="padding-top:0;border-top:0">
           <span>Daily calorie target</span>
           <span><input id="goal" type="number" min="1000" max="6000" step="50" value="2000"> kcal</span>
+        </label>
+        <label class="goal-row" style="padding-top:0;border-top:0">
+          <span>Daily water target</span>
+          <span><input id="goalW" type="number" min="500" max="8000" step="250" value="2500"> ml</span>
         </label>
         <div class="row" style="gap:6px">
           <label class="grow mute" style="font-size:11.5px">Protein (g)<input id="goalP" type="number" min="20" max="400" placeholder="Auto" style="width:100%;margin-top:3px;padding:7px 8px"></label>
@@ -581,7 +585,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <h2>Meals</h2>
       <div class="row" style="gap:6px">
         <button id="saveComboBtn" class="pill-btn" type="button" hidden>Save as combo</button>
-        <button id="quickAddBtn" class="pill-btn" type="button">+ Log meal</button>
+        <button id="repeatYestBtn" class="pill-btn" type="button">Repeat yesterday</button>
       </div>
     </div>
     <div id="mealSubtotals" class="chips" style="gap:6px" hidden></div>
@@ -685,7 +689,6 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <div class="row"><button class="main grow" id="csv">Export Excel (.xlsx)</button></div>
       <div class="row"><button id="rawCsv" class="ghost grow">Raw CSV</button><button id="exportFlags" class="ghost grow">Flagged photos</button></div>
       <div class="row"><button id="dljson" class="grow">Download backup</button><label class="pick grow">Restore file<input id="uljson" type="file" accept=".json,application/json"></label></div>
-      <div class="row"><button id="export" class="ghost grow">Copy backup</button><button id="import" class="ghost grow">Restore text</button></div>
     </section>
   </div>
 

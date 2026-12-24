@@ -4,16 +4,9 @@ const norm = s => String(s).toLowerCase().replace(/[_\-]+/g, " ").replace(/\s+/g
 const num = v => Math.max(0, Math.min(100000, Number(v) || 0));
 const el = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v } catch (e) { return d } };
-const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); if (k !== "pl.pending") { pendingSync = true; localStorage.setItem("pl.pending", "true"); updateSyncUI() } return true } catch (e) { say("Could not save in this browser. Free some space or copy a backup."); return false } };
-function updateSyncUI() {
-  const dot = $("syncDot"); if (!dot) return;
-  if (!navigator.onLine) { dot.style.background = "var(--over)"; $("syncBtn").title = "Offline — changes saved locally"; }
-  else if (pendingSync) { dot.style.background = "var(--carb)"; $("syncBtn").title = "Pending local changes — tap to sync"; }
-  else { dot.style.background = "var(--accent)"; $("syncBtn").title = "Synced & up to date"; }
-}
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); if (k !== "pl.pending") { pendingSync = true; localStorage.setItem("pl.pending", "true"); } return true } catch (e) { say("Could not save in this browser. Free some space or copy a backup."); return false } };
 async function syncNow(auto) {
-  if (!navigator.onLine) { updateSyncUI(); if (!auto) say("You are offline. All changes are saved locally and will sync when internet returns."); return }
-  $("syncBtn").disabled = true;
+  if (!navigator.onLine) return;
   try {
     const freshFoods = await fetch("foods.json?t=" + Date.now()).then(r => r.json());
     if (freshFoods && freshFoods.model) {
@@ -25,16 +18,10 @@ async function syncNow(auto) {
     if ("serviceWorker" in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {}); }
     pendingSync = false; localStorage.setItem("pl.pending", "false");
     localStorage.setItem("pl.lastSync", new Date().toISOString());
-    updateSyncUI();
-    say(auto ? "Back online — synced." : "Synced! Local data & food list are up to date.");
-  } catch (e) {
-    updateSyncUI();
-    if (!auto) say("Could not reach the network. Changes remain saved locally.");
-  } finally { $("syncBtn").disabled = false; }
+    if (auto) say("Back online — synced.");
+  } catch (e) {}
 }
-$("syncBtn").onclick = () => syncNow(false);
 window.addEventListener("online", () => syncNow(true));
-window.addEventListener("offline", updateSyncUI);
 const say = t => { $("status").textContent = t; };
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -48,7 +35,6 @@ function applyTheme(t) {
 applyTheme(localStorage.getItem("pl.theme") || "light");
 $("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 $("editGoalBtn").onclick = () => { $("goalBox").hidden = !$("goalBox").hidden; if (!$("goalBox").hidden) $("goal").focus() };
-$("quickAddBtn").onclick = () => jumpToLog(true);
 $("fabCam").onclick = () => { showTab("home"); $("logCard").scrollIntoView({ behavior: "smooth", block: "center" }); $("photo").click(); };
 document.querySelectorAll(".back-home").forEach(b => b.onclick = () => showTab("home"));
 
@@ -108,7 +94,7 @@ const ALIASES = {
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
-let logs = load("pl.log", []), goal = load("pl.goal", 2000), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), barcodes = load("pl.barcodes", {}), pendingSync = load("pl.pending", false);
+let logs = load("pl.log", []), goal = load("pl.goal", 2000), waterGoal = load("pl.waterGoal", 2500), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), barcodes = load("pl.barcodes", {}), pendingSync = load("pl.pending", false);
 let offset = 0, cur = null, progDays = 7, progMetric = "kcal", activeCat = "all", activeSort = "best";
 
 const THUMB_RULES = [
@@ -632,9 +618,10 @@ function render() {
     return w;
   }));
 
-  const wGoal = 2500, wVal = num(water[k] || 0);
+  const wGoal = waterGoal || 2500, wVal = num(water[k] || 0);
   $("waterDisp").textContent = wVal + " / " + wGoal + " ml";
   $("barWater").style.width = Math.min(100, (wVal / wGoal) * 100) + "%";
+  if (document.activeElement !== $("goalW")) $("goalW").value = wGoal;
   if (offset === 0 && window.AndroidBridge && AndroidBridge.updateWidget) {
     try { AndroidBridge.updateWidget(Math.round(goal - t), Math.round(wVal)); } catch (e) {}
   }
@@ -766,6 +753,14 @@ document.querySelectorAll("#progRange [data-range]").forEach(b => b.onclick = ()
 document.querySelectorAll("#progMetric [data-metric]").forEach(b => b.onclick = () => { progMetric = b.dataset.metric; renderProgress() });
 $("prev").onclick = () => { offset--; render() }; $("next").onclick = () => { offset++; render() };
 $("goal").onchange = () => { goal = Math.max(1000, Math.min(6000, Number($("goal").value) || 2000)); store("pl.goal", goal); render() };
+$("goalW").onchange = () => { waterGoal = Math.max(500, Math.min(8000, Number($("goalW").value) || 2500)); store("pl.waterGoal", waterGoal); render() };
+$("repeatYestBtn").onclick = () => {
+  const yk = key(dayAt(offset - 1)), tk = key(dayAt(offset));
+  const yList = logs.filter(e => e.date === yk);
+  if (!yList.length) { say("Nothing logged yesterday to repeat."); return }
+  yList.forEach((e, i) => logs.push({ ...e, id: "m" + (Date.now() + i), date: tk, at: Date.now() + i }));
+  store("pl.log", logs); render(); renderRecent(); say("Copied " + yList.length + " item(s) from yesterday.");
+};
 [["goalP", "p"], ["goalC", "c"], ["goalF", "f"]].forEach(([id, k]) => {
   $(id).onchange = () => {
     const v = Number($(id).value);
@@ -784,9 +779,9 @@ $("calcApply").onclick = () => {
   say("Updated target to " + goal + " kcal.");
 };
 $("resetGoalsBtn").onclick = () => {
-  goal = 2000; macroGoals = {};
-  store("pl.goal", goal); store("pl.macros", macroGoals); render();
-  say("Goals reset to 2000 kcal (auto macros).");
+  goal = 2000; waterGoal = 2500; macroGoals = {};
+  store("pl.goal", goal); store("pl.waterGoal", waterGoal); store("pl.macros", macroGoals); render();
+  say("Goals reset to 2000 kcal & 2500 ml water.");
 };
 
 /* ---------- combos & custom foods ---------- */
@@ -1057,17 +1052,18 @@ $("exportFlags").onclick = async () => {
   } catch (e) { say("Could not export flagged photos."); }
 };
 $("dljson").onclick = () => {
-  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track, tares, reminders, barcodes }));
+  downloadBlob("plate-backup-" + key(new Date()) + ".json", "application/json", JSON.stringify({ logs, goal, waterGoal, macroGoals, taught, custom, combos, water, track, tares, reminders, barcodes, fontScale }));
   say("Backup file downloaded.");
 };
 function restoreData(t) {
   const d = JSON.parse(t);
-  logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; macroGoals = d.macroGoals || macroGoals;
+  logs = Array.isArray(d.logs) ? d.logs : logs; goal = d.goal || goal; waterGoal = d.waterGoal || waterGoal; macroGoals = d.macroGoals || macroGoals;
   taught = Array.isArray(d.taught) ? d.taught : taught; custom = d.custom || custom;
   combos = Array.isArray(d.combos) ? d.combos : combos; water = d.water || water; track = d.track || track;
   tares = Array.isArray(d.tares) ? d.tares : tares; reminders = Array.isArray(d.reminders) ? d.reminders : reminders;
   barcodes = d.barcodes || barcodes;
-  store("pl.log", logs); store("pl.goal", goal); store("pl.macros", macroGoals);
+  if (d.fontScale) applyFontScale(d.fontScale);
+  store("pl.log", logs); store("pl.goal", goal); store("pl.waterGoal", waterGoal); store("pl.macros", macroGoals);
   store("pl.taught", taught); store("pl.custom", custom); store("pl.combos", combos); store("pl.water", water); store("pl.track", track);
   store("pl.tares", tares); store("pl.reminders", reminders); store("pl.barcodes", barcodes);
   fillList(); render(); renderTares(); renderReminders(); say("Backup restored.");
@@ -1077,8 +1073,6 @@ $("uljson").onchange = async e => {
   try { restoreData(await f.text()) } catch (err) { say("That backup file could not be read.") }
   e.target.value = "";
 };
-$("export").onclick = async () => { const t = JSON.stringify({ logs, goal, macroGoals, taught, custom, combos, water, track }); try { await navigator.clipboard.writeText(t); say("Backup copied. Paste it into a note or message to keep it.") } catch (e) { window.prompt("Copy this backup:", t) } };
-$("import").onclick = () => { const t = window.prompt("Paste your backup here:"); if (!t) return; try { restoreData(t) } catch (e) { say("That backup could not be read.") } };
 
 $("optSim").value = SIM;
 $("simDisp").textContent = SIM.toFixed(2);
@@ -1178,8 +1172,18 @@ $("autoStepsBtn").onclick = () => {
 syncStepsFromSensor();
 setInterval(syncStepsFromSensor, 15000);
 
+let fontScale = load("pl.fontScale", 100);
+function applyFontScale(sc) {
+  fontScale = Math.max(100, Math.min(150, Number(sc) || 100));
+  document.documentElement.style.fontSize = (15 * fontScale / 100).toFixed(1) + "px";
+  $("optFontScale").value = fontScale;
+  $("fontDisp").textContent = fontScale + "%";
+}
+applyFontScale(fontScale);
+$("optFontScale").oninput = () => { applyFontScale($("optFontScale").value); store("pl.fontScale", fontScale); };
+
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-updateSyncUI(); render(); init();
+render(); init();
 
 /* ---------- intro splash (16:9 video + audio + custom media + floating foods) ---------- */
 let introVidOn = load("pl.introVideo", true), introSndOn = load("pl.introSound", true), introVol = load("pl.introVolume", 100);
