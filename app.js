@@ -94,7 +94,7 @@ const ALIASES = {
 };
 
 let labels = [], foods = {}, session = null, ready = false, previewUrl = null;
-let logs = load("pl.log", []), goal = load("pl.goal", 2000), waterGoal = load("pl.waterGoal", 2500), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), barcodes = load("pl.barcodes", {}), pendingSync = load("pl.pending", false);
+let logs = load("pl.log", []), goal = load("pl.goal", 2000), waterGoal = load("pl.waterGoal", 2500), macroGoals = load("pl.macros", {}), taught = load("pl.taught", []), custom = load("pl.custom", {}), lastWeights = load("pl.weights", {}), combos = load("pl.combos", []), favs = load("pl.favs", []), water = load("pl.water", {}), track = load("pl.track", {}), tares = load("pl.tares", []), reminders = load("pl.reminders", []), barcodes = load("pl.barcodes", {}), pendingSync = load("pl.pending", false);
 let offset = 0, cur = null, progDays = 7, progMetric = "kcal", activeCat = "all", activeSort = "best";
 
 const THUMB_RULES = [
@@ -121,7 +121,26 @@ function foodThumb(name) {
 
 /* ---------- foods & search ---------- */
 function allFoods() { return Object.assign({}, foods.extra || {}, foods.model || {}, custom) }
-function fillList() { renderSearch(); renderCustom(); renderCombos(); renderRecent() }
+function fillList() { renderSearch(); renderCustom(); renderCombos(); renderRecent(); renderFavs() }
+const TADKA_OPTS = [
+  { id: "toil1", label: "+1 tsp oil", k: 45, f: 5 },
+  { id: "toil2", label: "+1 tbsp oil", k: 124, f: 13.8 },
+  { id: "tghee1", label: "+1 tsp ghee", k: 45, f: 5 },
+  { id: "tghee2", label: "+1 tbsp ghee", k: 126, f: 14 }
+];
+function renderFavs() {
+  const valid = favs.filter(x => allFoods()[norm(x.name)]);
+  $("favRow").hidden = !valid.length;
+  $("favChips").replaceChildren(...valid.map(x => {
+    const b = el("button", "★ " + x.name + " · " + x.g + "g", "chip"); b.type = "button";
+    b.onclick = () => {
+      const n = norm(x.name), f = allFoods()[n]; if (!f) return;
+      const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, tag: "", name: n, g: x.g, kcal: f.k * x.g / 100, p: f.p * x.g / 100, c: f.c * x.g / 100, f: f.f * x.g / 100, fb: (f.fb || 0) * x.g / 100 };
+      logs.push(e); store("pl.log", logs); render(); renderRecent(); say("1-tap logged " + x.g + "g " + n + ".");
+    };
+    return b;
+  }));
+}
 function renderRecent() {
   const counts = {};
   logs.forEach(e => { counts[e.name] = (counts[e.name] || 0) + 1; });
@@ -406,8 +425,29 @@ function showGuesses(list) {
 function pick(name, from, btn) {
   const keyName = norm(name), f = allFoods()[keyName]; if (!f) { say("Not in the food list. Add it under Add your own food."); return }
   document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === btn)));
-  cur = cur || { emb: null }; cur.picked = keyName; cur.from = from;
-  $("step2").hidden = false; $("resetLogCard").hidden = false; $("picked").textContent = cur.picked;
+  cur = cur || { emb: null }; cur.picked = keyName; cur.from = from; cur.tadka = null;
+  $("step2").hidden = false; $("resetLogCard").hidden = false; $("leftoverBox").hidden = true; $("picked").textContent = cur.picked;
+  const updatePinBtn = () => {
+    const isFav = favs.some(x => norm(x.name) === keyName);
+    $("pinFavBtn").textContent = isFav ? "★ Pinned" : "☆ Pin";
+  };
+  updatePinBtn();
+  $("pinFavBtn").onclick = () => {
+    const idx = favs.findIndex(x => norm(x.name) === keyName);
+    if (idx >= 0) { favs.splice(idx, 1); say("Removed from Pinned Favorites."); }
+    else { favs.push({ name: keyName, g: num($("grams").value) || lastWeights[keyName] || 100 }); say("Pinned! Now available for 1-tap logging."); }
+    store("pl.favs", favs); updatePinBtn(); renderFavs();
+  };
+  $("tadkaChips").replaceChildren(...TADKA_OPTS.map(t => {
+    const b = el("button", t.label, "chip"); b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      const same = cur.tadka && cur.tadka.id === t.id;
+      cur.tadka = same ? null : t;
+      $("tadkaChips").querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(!same && c === b)));
+      calc();
+    };
+    return b;
+  }));
   const th = foodThumb(keyName);
   if (th) { $("pickThumb").src = th; $("pickThumb").hidden = false; } else { $("pickThumb").hidden = true; }
   const srcTag = custom[keyName] ? "Custom food" : ((f.cat ? f.cat + " · " : "") + (f.src || "IFCT / USDA") + (f.ver === "verified" ? " ✓" : " (est.)"));
@@ -468,9 +508,31 @@ function calc() {
   const f = cur && cur.picked && allFoods()[cur.picked], g = num($("grams").value);
   $("save").disabled = !(f && g > 0);
   $("saveNext").disabled = !(f && g > 0);
+  const tk = cur && cur.tadka ? cur.tadka : null;
+  const kcal = f ? f.k * g / 100 + (tk ? tk.k : 0) : 0;
+  const p = f ? f.p * g / 100 : 0, c = f ? f.c * g / 100 : 0, fat = f ? f.f * g / 100 + (tk ? tk.f : 0) : 0;
   const fbTxt = (f && f.fb) ? (" · Fb " + r1(f.fb * g / 100) + " g") : "";
-  $("result").textContent = f && g > 0 ? Math.round(f.k * g / 100) + " kcal · P " + r1(f.p * g / 100) + " g · C " + r1(f.c * g / 100) + " g · F " + r1(f.f * g / 100) + " g" + fbTxt : (f ? f.k + " kcal per 100 g. Enter grams" + (f.pc > 0 ? " or pieces." : ".") : "");
+  const tkTxt = tk ? (" (" + tk.label + ")") : "";
+  $("result").textContent = f && g > 0 ? Math.round(kcal) + " kcal" + tkTxt + " · P " + r1(p) + " g · C " + r1(c) + " g · F " + r1(fat) + " g" + fbTxt : (f ? f.k + " kcal per 100 g. Enter grams" + (f.pc > 0 ? " or pieces." : ".") : "");
 }
+$("leftoverBtn").onclick = () => {
+  $("leftoverBox").hidden = !$("leftoverBox").hidden;
+  if (!$("leftoverBox").hidden) {
+    if (!$("loBefore").value && $("grams").value) $("loBefore").value = $("grams").value;
+    $("loAfter").focus();
+  }
+};
+$("loApply").onclick = () => {
+  const b = num($("loBefore").value), a = num($("loAfter").value);
+  const eaten = Math.round(b - a);
+  if (eaten <= 0) { say("Before weight must be greater than leftover weight."); return }
+  $("grams").value = eaten;
+  const f = cur && cur.picked && allFoods()[cur.picked];
+  if (f && f.pc > 0) $("pieces").value = r1(eaten / f.pc);
+  $("leftoverBox").hidden = true;
+  calc();
+  say("Leftover subtracted: " + eaten + " g eaten.");
+};
 $("grams").oninput = () => {
   const f = cur && cur.picked && allFoods()[cur.picked];
   if (f && f.pc > 0) { const g = num($("grams").value); $("pieces").value = g > 0 ? r1(g / f.pc) : ""; }
@@ -484,7 +546,9 @@ $("pieces").oninput = () => {
 
 function saveEntry(keepLogging) {
   const f = allFoods()[cur.picked], g = num($("grams").value); if (!f || !g) return;
-  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, tag: $("mealTag").value || "", name: cur.picked, g, kcal: f.k * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100, fb: (f.fb || 0) * g / 100 };
+  const tk = cur && cur.tadka ? cur.tadka : null;
+  const tagText = [$("mealTag").value || "", tk ? tk.label : ""].filter(Boolean).join(" · ");
+  const e = { id: "m" + Date.now(), date: key(dayAt(offset)), at: Date.now(), meal: $("meal").value, tag: tagText, name: cur.picked, g, kcal: f.k * g / 100 + (tk ? tk.k : 0), p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100 + (tk ? tk.f : 0), fb: (f.fb || 0) * g / 100 };
   logs.push(e); if (!store("pl.log", logs)) { logs.pop(); return }
   lastWeights[cur.picked] = g; store("pl.weights", lastWeights);
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
@@ -556,11 +620,11 @@ function render() {
   if (document.activeElement !== $("goalF")) $("goalF").value = macroGoals.f || "";
   $("saveComboBtn").hidden = list.length < 2;
 
-  const mTotals = {};
-  list.forEach(e => { mTotals[e.meal] = (mTotals[e.meal] || 0) + num(e.kcal); });
+  const mTotals = {}, mProt = {};
+  list.forEach(e => { mTotals[e.meal] = (mTotals[e.meal] || 0) + num(e.kcal); mProt[e.meal] = (mProt[e.meal] || 0) + num(e.p); });
   const mKeys = ["Breakfast", "Afternoon", "Evening", "Night", "Lunch", "Snack", "Dinner"].filter(m => mTotals[m] > 0);
   $("mealSubtotals").hidden = !mKeys.length;
-  $("mealSubtotals").replaceChildren(...mKeys.map(m => el("span", m + ": " + Math.round(mTotals[m]) + " kcal", "chip")));
+  $("mealSubtotals").replaceChildren(...mKeys.map(m => el("span", m + ": " + Math.round(mTotals[m]) + " kcal · " + r1(mProt[m]) + "g P", "chip")));
 
   $("log").replaceChildren(...(list.length ? list.map(e => {
     const card = el("div", null, "meal-card");
@@ -587,18 +651,28 @@ function render() {
     );
     const editBtn = el("button", "Edit", "pill-btn");
     editBtn.onclick = () => {
-      const f = allFoods()[norm(e.name)];
-      const ng = window.prompt("Update grams for " + e.name + ":", String(e.g));
-      if (ng === null) return;
-      const gVal = num(ng);
-      if (!gVal) return;
-      if (f) {
-        e.g = gVal; e.kcal = f.k * gVal / 100; e.p = f.p * gVal / 100; e.c = f.c * gVal / 100; e.f = f.f * gVal / 100;
-      } else if (e.g > 0) {
-        const ratio = gVal / e.g;
-        e.g = gVal; e.kcal *= ratio; e.p *= ratio; e.c *= ratio; e.f *= ratio;
-      }
-      store("pl.log", logs); render(); say("Updated " + e.name + " to " + gVal + " g.");
+      if (card.querySelector(".inline-edit")) { card.querySelector(".inline-edit").remove(); return; }
+      const ed = el("div", null, "row inline-edit");
+      ed.style.cssText = "width:100%;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);gap:6px";
+      const gInp = el("input"); gInp.type = "number"; gInp.min = "1"; gInp.max = "5000"; gInp.value = String(e.g); gInp.style.cssText = "width:86px;padding:6px 8px;font-size:13px";
+      const mSel = el("select"); mSel.style.cssText = "padding:6px 8px;font-size:13px";
+      ["Breakfast", "Afternoon", "Evening", "Night"].forEach(m => { const o = el("option", m); if (m === e.meal) o.selected = true; mSel.append(o); });
+      const sv = el("button", "Save", "main"); sv.type = "button"; sv.style.cssText = "padding:6px 12px;font-size:12.5px";
+      sv.onclick = () => {
+        const f = allFoods()[norm(e.name)], gVal = num(gInp.value);
+        if (!gVal) return;
+        e.meal = mSel.value;
+        if (f) {
+          e.g = gVal; e.kcal = f.k * gVal / 100; e.p = f.p * gVal / 100; e.c = f.c * gVal / 100; e.f = f.f * gVal / 100; e.fb = (f.fb || 0) * gVal / 100;
+        } else if (e.g > 0) {
+          const ratio = gVal / e.g;
+          e.g = gVal; e.kcal *= ratio; e.p *= ratio; e.c *= ratio; e.f *= ratio; e.fb = (e.fb || 0) * ratio;
+        }
+        store("pl.log", logs); render(); say("Updated " + e.name + " (" + e.meal + ", " + gVal + " g).");
+      };
+      ed.append(gInp, el("span", "g", "mute"), mSel, sv);
+      body.append(ed);
+      gInp.focus();
     };
     const x = el("button", "Remove", "rm-btn");
     x.onclick = () => { if (x.textContent === "Remove") { x.textContent = "Confirm"; x.classList.add("confirm"); return } logs = logs.filter(y => y.id !== e.id); store("pl.log", logs); render() };
@@ -608,6 +682,23 @@ function render() {
 
   const days = [-6, -5, -4, -3, -2, -1, 0].map(o => ({ o, d: dayAt(o), v: sum(logs.filter(e => e.date === key(dayAt(o))), "kcal") })), max = Math.max(goal, ...days.map(x => x.v));
   const loggedDays = days.filter(x => x.v > 0);
+  const bank = (loggedDays.length * goal) - loggedDays.reduce((s, x) => s + x.v, 0);
+  $("calBank").textContent = !loggedDays.length ? "Log meals to track your 7-day calorie bank." : (bank >= 0 ? "7-day bank: +" + Math.round(bank) + " kcal saved (Biryani buffer)" : "7-day bank: " + Math.round(bank) + " kcal over budget");
+
+  const wGoal = waterGoal || 2500, wVal = num(water[k] || 0);
+  const tr = track[k] || {};
+  const pToday = Math.round(sum(list, "p")), fbToday = Math.round(sum(list, "fb")), stepsToday = Math.round(num(tr.steps || 0));
+  let scoreTxt = "Ready";
+  if (list.length || wVal > 0 || stepsToday > 0) {
+    if (t > goal * 1.15) scoreTxt = "🔥 Biryani Mode";
+    else if (pToday >= targets.p * 0.85 && t <= goal * 1.05 && wVal >= wGoal * 0.8) scoreTxt = "🦁 Beast Mode";
+    else if (pToday >= targets.p * 0.8 && t <= goal) scoreTxt = "💪 Clean Cut";
+    else if (wVal >= wGoal) scoreTxt = "💧 Hydration King";
+    else if (fbToday >= 25) scoreTxt = "🥗 Fiber Pro";
+    else scoreTxt = "⚡ Active Day";
+  }
+  $("bokkaloScore").textContent = scoreTxt;
+
   $("hdrStreak").textContent = loggedDays.length + "d";
   $("streakDays").textContent = loggedDays.length + " / 7";
   $("weekAvg").textContent = loggedDays.length ? Math.round(loggedDays.reduce((s, x) => s + x.v, 0) / loggedDays.length) : 0;
@@ -618,7 +709,6 @@ function render() {
     return w;
   }));
 
-  const wGoal = waterGoal || 2500, wVal = num(water[k] || 0);
   $("waterDisp").textContent = wVal + " / " + wGoal + " ml";
   $("barWater").style.width = Math.min(100, (wVal / wGoal) * 100) + "%";
   if (document.activeElement !== $("goalW")) $("goalW").value = wGoal;
@@ -626,7 +716,6 @@ function render() {
     try { AndroidBridge.updateWidget(Math.round(goal - t), Math.round(wVal)); } catch (e) {}
   }
 
-  const tr = track[k] || {};
   const parts = [];
   if (tr.wt > 0) parts.push(tr.wt + " kg");
   if (tr.steps > 0) parts.push(tr.steps + " steps");
@@ -746,9 +835,79 @@ function renderProgress() {
       svg += `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(10, y - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">${v}</text>`;
     }
   });
+  if (progMetric === "wt") {
+    const pts = series.map((d, i) => d.wt > 0 ? `${(8 + i * step + step / 2).toFixed(1)},${(padT + chartH * (1 - d.wt / maxVal)).toFixed(1)}` : null).filter(Boolean);
+    if (pts.length > 1) svg += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.join(" ")}"/>`;
+  }
   svg += `</svg>`;
   $("progChart").innerHTML = svg;
+
+  const avgFor = n => {
+    const ds = Array.from({ length: n }, (_, i) => key(dayAt(-i)));
+    const rows = ds.map(dt => ({ k: sum(logs.filter(e => e.date === dt), "kcal"), p: sum(logs.filter(e => e.date === dt), "p"), w: num(water[dt] || 0), st: num((track[dt] || {}).steps || 0), wt: num((track[dt] || {}).wt || 0) }));
+    const ak = rows.filter(x => x.k > 0), aw = rows.filter(x => x.w > 0), ast = rows.filter(x => x.st > 0);
+    return {
+      kcal: ak.length ? Math.round(ak.reduce((s, x) => s + x.k, 0) / ak.length) : 0,
+      p: ak.length ? Math.round(ak.reduce((s, x) => s + x.p, 0) / ak.length) : 0,
+      w: aw.length ? (aw.reduce((s, x) => s + x.w, 0) / aw.length / 1000).toFixed(1) : "0.0",
+      st: ast.length ? Math.round(ast.reduce((s, x) => s + x.st, 0) / ast.length) : 0
+    };
+  };
+  const a7 = avgFor(7), a30 = avgFor(30);
+  const wts = Object.keys(track).sort().map(dt => ({ dt, wt: num((track[dt] || {}).wt || 0) })).filter(x => x.wt > 0);
+  const wtTxt = wts.length >= 2 ? `Weight trend: ${wts[0].wt} → ${wts[wts.length - 1].wt} kg (${r1(wts[wts.length - 1].wt - wts[0].wt) >= 0 ? "+" : ""}${r1(wts[wts.length - 1].wt - wts[0].wt)} kg)` : (wts.length === 1 ? `Latest weight: ${wts[0].wt} kg` : "Weight trend: log 2+ days to see change");
+  $("progAvgRow").innerHTML = `<strong>7d avg:</strong> ${a7.kcal} kcal · ${a7.p}g P · ${a7.w}L · ${a7.st} steps<br><strong>30d avg:</strong> ${a30.kcal} kcal · ${a30.p}g P · ${a30.w}L · ${a30.st} steps<br>${wtTxt}`;
 }
+
+$("suggestBtn").onclick = () => {
+  const box = $("suggestBox");
+  if (!box.hidden) { box.hidden = true; return; }
+  const k = key(dayAt(offset)), list = logs.filter(e => e.date === k);
+  const remK = Math.max(120, goal - Math.round(sum(list, "kcal")));
+  const pGoal = macroGoals.p > 0 ? macroGoals.p : Math.round(goal * 0.25 / 4);
+  const remP = Math.max(8, pGoal - Math.round(sum(list, "p")));
+  const all = allFoods();
+  const ranked = Object.entries(all).filter(([, f]) => f.k > 20 && f.p >= 6).map(([n, f]) => {
+    const g = Math.min(250, Math.max(50, Math.round((Math.min(remK * 0.65, 450) / f.k) * 10) * 10));
+    const pGain = f.p * g / 100, kGain = f.k * g / 100;
+    const score = (pGain / Math.max(50, kGain)) * 100 + (kGain <= remK ? 20 : -15) + (pGain >= remP * 0.4 ? 10 : 0);
+    return { n, f, g, kGain: Math.round(kGain), pGain: r1(pGain), score };
+  }).sort((a, b) => b.score - a.score).slice(0, 6);
+  box.hidden = false;
+  box.replaceChildren(...ranked.map(it => {
+    const b = el("button", `${it.n} · ${it.g}g (${it.kGain} kcal · ${it.pGain}g P)`, "chip"); b.type = "button";
+    b.onclick = () => { pick(it.n, "search", null); $("grams").value = it.g; if (it.f.pc > 0) $("pieces").value = r1(it.g / it.f.pc); calc(); box.hidden = true; };
+    return b;
+  }));
+};
+
+$("multiLogBtn").onclick = () => {
+  const raw = ($("multiInput").value || "").trim();
+  if (!raw) { say("Type or speak items like: 2 idli, 150g sambar, 1 cup chai"); return; }
+  const chunks = raw.split(/,|\band\b|\+/i).map(s => s.trim()).filter(Boolean);
+  const all = allFoods(), added = [], missed = [];
+  chunks.forEach((ch, idx) => {
+    const m = ch.match(/^(\d+(?:\.\d+)?)\s*(g|gm|grams|kg|pc|pcs|piece|pieces|cup|cups|bowl|bowls|plate|plates)?\s+(.+)$/i);
+    const qty = m ? Number(m[1]) : 1;
+    const unit = m && m[2] ? m[2].toLowerCase() : "";
+    const qName = m ? m[3].trim() : ch;
+    const hit = findFoods(norm(qName), "all", "best", 1)[0];
+    if (!hit || !all[hit]) { missed.push(ch); return; }
+    const f = all[hit];
+    let g = 100;
+    if (unit.startsWith("g")) g = qty;
+    else if (unit === "kg") g = qty * 1000;
+    else if (unit.startsWith("cup") || unit.startsWith("bowl")) g = qty * 200;
+    else if (unit.startsWith("plate")) g = qty * 250;
+    else if (f.pc > 0) g = Math.round(qty * f.pc);
+    else g = m ? (qty > 15 ? qty : qty * 100) : 100;
+    g = Math.max(1, Math.min(5000, Math.round(g)));
+    logs.push({ id: "m" + (Date.now() + idx), date: key(dayAt(offset)), at: Date.now() + idx, meal: $("meal").value, tag: "Quick entry", name: hit, g, kcal: f.k * g / 100, p: f.p * g / 100, c: f.c * g / 100, f: f.f * g / 100, fb: (f.fb || 0) * g / 100 });
+    added.push(`${hit} (${g}g)`);
+  });
+  if (added.length) { store("pl.log", logs); render(); renderRecent(); $("multiInput").value = ""; }
+  say((added.length ? "Logged: " + added.join(", ") : "No matches found") + (missed.length ? " · Missed: " + missed.join(", ") : ""));
+};
 document.querySelectorAll("#progRange [data-range]").forEach(b => b.onclick = () => { progDays = Number(b.dataset.range); renderProgress() });
 document.querySelectorAll("#progMetric [data-metric]").forEach(b => b.onclick = () => { progMetric = b.dataset.metric; renderProgress() });
 $("prev").onclick = () => { offset--; render() }; $("next").onclick = () => { offset++; render() };
@@ -1174,13 +1333,18 @@ setInterval(syncStepsFromSensor, 15000);
 
 let fontScale = load("pl.fontScale", 100);
 function applyFontScale(sc) {
-  fontScale = Math.max(100, Math.min(150, Number(sc) || 100));
-  document.documentElement.style.fontSize = (15 * fontScale / 100).toFixed(1) + "px";
+  fontScale = Math.max(75, Math.min(150, Number(sc) || 100));
+  const m = document.querySelector("main");
+  if (m) m.style.zoom = (fontScale / 100).toFixed(2);
   $("optFontScale").value = fontScale;
   $("fontDisp").textContent = fontScale + "%";
 }
 applyFontScale(fontScale);
 $("optFontScale").oninput = () => { applyFontScale($("optFontScale").value); store("pl.fontScale", fontScale); };
+[["font75", 75], ["font100", 100], ["font125", 125], ["font150", 150]].forEach(([id, val]) => {
+  if ($(id)) $(id).onclick = () => { applyFontScale(val); store("pl.fontScale", fontScale); };
+});
+if (pendingSync && navigator.onLine) setTimeout(() => syncNow(false), 1500);
 
 if ("serviceWorker" in navigator) {
   if (window.AndroidBridge) {

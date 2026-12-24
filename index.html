@@ -278,6 +278,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
     </div>
     <div id="setTabs" class="chips" style="gap:6px">
       <button class="chip" data-stab="intro" aria-pressed="true" type="button">Intro &amp; Audio</button>
+      <button class="chip" data-stab="display" aria-pressed="false" type="button">Display</button>
       <button class="chip" data-stab="account" aria-pressed="false" type="button">Account</button>
       <button class="chip" data-stab="sim" aria-pressed="false" type="button">Photo SIM</button>
       <button class="chip" data-stab="tares" aria-pressed="false" type="button">Plate Tares</button>
@@ -285,14 +286,25 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <button class="chip" data-stab="storage" aria-pressed="false" type="button">Storage &amp; Clear</button>
     </div>
 
+    <div data-spanel="display" hidden style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13.5px">Display &amp; Text Size</strong>
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)">
+        <span class="row" style="justify-content:space-between"><span>App font &amp; UI size</span><strong id="fontDisp" style="color:var(--ink)">100%</strong></span>
+        <input id="optFontScale" type="range" min="75" max="150" step="5" value="100" style="width:100%;padding:0;accent-color:var(--accent)">
+      </label>
+      <div class="row" style="gap:6px">
+        <button id="font75" class="pill-btn" type="button">75%</button>
+        <button id="font100" class="pill-btn" type="button">100% (Default)</button>
+        <button id="font125" class="pill-btn" type="button">125%</button>
+        <button id="font150" class="pill-btn" type="button">150%</button>
+      </div>
+      <p class="mute" style="font-size:12px">Scales text, numbers, and buttons across the whole app.</p>
+    </div>
+
     <div data-spanel="account" hidden style="display:flex;flex-direction:column;gap:10px">
       <strong style="font-size:13.5px">Local Profile</strong>
       <input id="accName" placeholder="Your Name" class="grow" style="padding:8px 10px;font-size:13.5px">
       <input id="accNewPass" type="password" placeholder="New password (leave blank to keep)" class="grow" style="padding:8px 10px;font-size:13.5px">
-      <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);padding-top:4px">
-        <span class="row" style="justify-content:space-between"><span>Font size</span><strong id="fontDisp" style="color:var(--ink)">100%</strong></span>
-        <input id="optFontScale" type="range" min="100" max="150" step="5" value="100" style="width:100%;padding:0;accent-color:var(--accent)">
-      </label>
       <div class="row" style="gap:6px">
         <button id="accSaveBtn" class="main grow" type="button">Save Profile</button>
         <button id="accLogoutBtn" class="pill-btn" type="button">Lock / Log out</button>
@@ -377,7 +389,10 @@ button:disabled{opacity:.45;cursor:default;transform:none}
     <section class="card" aria-live="polite">
       <div class="card-head">
         <h2>Today's Count</h2>
-        <button id="editGoalBtn" class="pill-btn" type="button">Customize</button>
+        <div class="row" style="gap:6px">
+          <span id="bokkaloScore" class="pill-btn" style="font-weight:750">Ready</span>
+          <button id="editGoalBtn" class="pill-btn" type="button">Customize</button>
+        </div>
       </div>
       <div class="gauge-wrap">
         <div class="stat-side"><b><span id="left">2000</span><small class="unit"> kcal</small></b><span id="leftLbl">Remaining</span></div>
@@ -465,6 +480,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <span class="mute" id="targetDisp">2000 kcal goal</span>
       </div>
       <div id="weekStrip" class="week-strip"></div>
+      <div id="calBank" class="mute" style="font-size:12px;font-weight:650;text-align:center"></div>
     </section>
 
     <section id="logCard" class="card">
@@ -475,11 +491,17 @@ button:disabled{opacity:.45;cursor:default;transform:none}
           <button id="resetLogCard" class="pill-btn" type="button" hidden>Reset</button>
         </div>
       </div>
+      <div id="favRow" hidden style="display:flex;flex-direction:column;gap:6px">
+        <span class="mute" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Pinned Favorites (1-Tap Log)</span>
+        <div class="chips" id="favChips"></div>
+      </div>
       <div id="recentRow" hidden style="display:flex;flex-direction:column;gap:6px">
         <span class="mute" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Recent</span>
         <div class="chips" id="recentChips"></div>
       </div>
-      <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"></div>
+      <div class="row"><input id="search" class="grow" placeholder="Search any food (e.g. rice, chawal, dal, curd)" autocomplete="off"><button id="suggestBtn" class="pill-btn" type="button" title="Suggest foods for your remaining calories & protein">✨ What to eat?</button></div>
+      <div id="suggestBox" class="chips" hidden></div>
+      <div class="row" style="gap:6px"><input id="multiInput" class="grow" placeholder='Quick/Voice: "2 idli, 150g sambar, 1 cup chai"' style="padding:8px 10px;font-size:12.5px"><button id="multiLogBtn" class="pill-btn" type="button">Log All</button></div>
       <div class="row" style="gap:6px">
         <label class="pick cam-btn grow" style="padding:10px 12px;font-size:13.5px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -508,7 +530,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       </div>
 
       <div id="step2" hidden style="display:flex;flex-direction:column;gap:12px;padding-top:10px;border-top:1px dashed var(--line)">
-        <div class="row"><img id="pickThumb" class="pick-thumb" alt="" hidden><div class="grow"><strong id="picked" style="text-transform:capitalize;font-size:17px;display:block"></strong><span id="foodSource" class="mute" style="font-size:11.5px"></span></div><button id="splitBtn" class="pill-btn" type="button" hidden>Split items</button></div>
+        <div class="row"><img id="pickThumb" class="pick-thumb" alt="" hidden><div class="grow"><strong id="picked" style="text-transform:capitalize;font-size:17px;display:block"></strong><span id="foodSource" class="mute" style="font-size:11.5px"></span></div><button id="pinFavBtn" class="pill-btn" type="button">☆ Pin</button><button id="splitBtn" class="pill-btn" type="button" hidden>Split items</button></div>
         <div class="row" style="gap:8px">
           <div id="pieceBox" class="row" style="gap:6px;flex:1" hidden>
             <input id="pieces" type="number" inputmode="decimal" min="0.5" max="100" step="0.5" placeholder="0" style="font-size:24px;font-weight:800;width:88px;text-align:right;padding:8px 10px">
@@ -518,8 +540,16 @@ button:disabled{opacity:.45;cursor:default;transform:none}
             <input id="grams" type="number" inputmode="decimal" min="1" max="5000" placeholder="0">
             <span class="mute" style="font-weight:700">g</span>
           </div>
+          <button id="leftoverBtn" class="pill-btn" type="button" title="Weigh before and after eating">⚖ Leftover</button>
+        </div>
+        <div id="leftoverBox" hidden class="row" style="gap:6px;padding:8px 10px;background:var(--card2);border-radius:12px;border:1px solid var(--line)">
+          <input id="loBefore" type="number" inputmode="decimal" min="1" max="5000" placeholder="Before g" style="width:92px;padding:6px 8px;font-size:13px">
+          <span class="mute">−</span>
+          <input id="loAfter" type="number" inputmode="decimal" min="0" max="5000" placeholder="After g" style="width:92px;padding:6px 8px;font-size:13px">
+          <button id="loApply" class="pill-btn" type="button" style="background:var(--accent);color:var(--on);border-color:var(--accent)">Apply</button>
         </div>
         <div class="chips" id="weightChips"></div>
+        <div class="chips" id="tadkaChips" style="gap:6px"></div>
         <div class="chips" id="tareChips" hidden></div>
         <p id="result" aria-live="polite"></p>
         <div class="row" style="justify-content:space-between">
@@ -677,6 +707,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       </div>
       <div id="progChart" style="width:100%;min-height:150px"></div>
       <div id="progTotals" class="kpi-row" style="grid-template-columns:repeat(4,1fr)"></div>
+      <div id="progAvgRow" class="mute" style="font-size:12px;line-height:1.5;padding-top:6px;border-top:1px dashed var(--line)"></div>
     </section>
 
     <section class="card">
