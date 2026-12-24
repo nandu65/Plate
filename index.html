@@ -41,7 +41,7 @@ body{
   display:flex;flex-direction:column;align-items:center;overflow-x:hidden;
   padding-bottom:104px;
 }
-main{width:100%;max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top, 0px)) 16px 24px;display:flex;flex-direction:column;gap:14px}
+main{width:100%;max-width:520px;margin:0 auto;padding:4px 16px 24px;display:flex;flex-direction:column;gap:14px}
 h1,h2,h3,p{margin:0}
 h2{font-size:16px;font-weight:750;letter-spacing:-.015em}
 .mute{color:var(--mute);font-size:12.5px}
@@ -236,11 +236,29 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <p class="mute" id="authSub">Create your local profile (stored on this device only)</p>
       </div>
     </div>
+    <div id="authProfileChips" class="chips" hidden style="gap:6px"></div>
     <input id="authName" placeholder="Your Name (shown at top of app)" autocomplete="name">
-    <input id="authUser" placeholder="Username" autocomplete="username">
-    <input id="authPass" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <input id="authUser" class="grow" placeholder="Username" autocomplete="username">
+      <button id="toggleUserVis" class="pill-btn" type="button" aria-label="Show or hide username" title="Show/hide username">👁</button>
+    </div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap">
+      <input id="authPass" class="grow" type="password" placeholder="Password" autocomplete="current-password">
+      <button id="togglePassVis" class="pill-btn" type="button" aria-label="Show or hide password" title="Show/hide password">👁</button>
+    </div>
     <p id="authErr" class="mute" style="color:var(--over);font-weight:600" hidden></p>
     <button id="authSubmit" class="main" type="button">Continue</button>
+    <div class="row" style="justify-content:space-between;gap:6px">
+      <button id="authForgotBtn" class="pill-btn" type="button" hidden>Forgot password?</button>
+      <label class="pill-btn" style="cursor:pointer">Load profile file<input id="authImportFile" type="file" accept=".json,application/json" hidden></label>
+      <button id="authNewUserBtn" class="pill-btn" type="button" hidden>+ New user</button>
+    </div>
+    <div id="authResetBox" hidden style="display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px dashed var(--line)">
+      <p class="mute" style="font-size:12px">Enter your saved Name to set a new local password (your meals &amp; data stay safe):</p>
+      <input id="authResetName" placeholder="Your saved Name" style="padding:8px 10px;font-size:13px">
+      <input id="authResetPass" type="password" placeholder="New password" style="padding:8px 10px;font-size:13px">
+      <button id="authResetDo" class="pill-btn" type="button" style="background:var(--accent);color:var(--on);border-color:var(--accent)">Reset Local Password</button>
+    </div>
   </section>
 </div>
 <main>
@@ -481,6 +499,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       </div>
       <div id="weekStrip" class="week-strip"></div>
       <div id="calBank" class="mute" style="font-size:12px;font-weight:650;text-align:center"></div>
+      <div id="goalStreaks" class="chips" style="justify-content:center;gap:6px"></div>
     </section>
 
     <section id="logCard" class="card">
@@ -505,18 +524,9 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       <div class="row" style="gap:6px">
         <label class="pick cam-btn grow" style="padding:10px 12px;font-size:13.5px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          Photo
+          Take or choose food photo
           <input id="photo" type="file" accept="image/*" capture="environment">
         </label>
-        <label class="pick grow" style="padding:10px 12px;font-size:13.5px">
-          Barcode
-          <input id="barcodeFile" type="file" accept="image/*" capture="environment">
-        </label>
-        <input id="barcodeInput" placeholder="Barcode #" style="width:110px;padding:9px 10px;font-size:13px">
-      </div>
-      <div id="barcodeLinkBar" hidden class="row" style="gap:6px">
-        <span class="mute" id="barcodeLbl" style="font-size:12px"></span>
-        <button id="linkBarcodeBtn" class="pill-btn" type="button">Link to selected food</button>
       </div>
       <div id="previewWrap" hidden style="display:flex;flex-direction:column;align-items:center;gap:8px">
         <img id="preview" alt="Your food photo">
@@ -578,7 +588,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       </div>
     </section>
 
-    <section class="card" style="padding:14px 16px;gap:10px">
+    <section class="card" style="padding:14px 16px;gap:10px;border-top:2px solid var(--fat)">
       <div class="card-head">
         <div class="row" style="gap:8px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--fat)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
@@ -593,9 +603,13 @@ button:disabled{opacity:.45;cursor:default;transform:none}
         <button id="wSub250" class="pill-btn" type="button">-250 ml</button>
         <button id="wReset" class="pill-btn" type="button">Reset</button>
       </div>
+      <div class="row" style="gap:6px">
+        <input id="wCustom" type="number" inputmode="decimal" min="1" max="5000" placeholder="Custom ml (e.g. 50, 150)" class="grow" style="padding:7px 10px;font-size:13px">
+        <button id="wCustomAdd" class="pill-btn" type="button" style="background:var(--fat);color:#fff;border-color:var(--fat)">+ Add ml</button>
+      </div>
     </section>
 
-    <section class="card" style="padding:14px 16px;gap:10px">
+    <section class="card" style="padding:14px 16px;gap:10px;border-top:2px solid var(--carb)">
       <div class="card-head">
         <h2>Weight &amp; Steps</h2>
         <div class="row" style="gap:6px">
@@ -707,6 +721,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
       </div>
       <div id="progChart" style="width:100%;min-height:150px"></div>
       <div id="progTotals" class="kpi-row" style="grid-template-columns:repeat(4,1fr)"></div>
+      <div id="progGoalStreaks" class="chips" style="justify-content:center;gap:6px"></div>
       <div id="progAvgRow" class="mute" style="font-size:12px;line-height:1.5;padding-top:6px;border-top:1px dashed var(--line)"></div>
     </section>
 

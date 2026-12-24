@@ -553,6 +553,7 @@ function saveEntry(keepLogging) {
   lastWeights[cur.picked] = g; store("pl.weights", lastWeights);
   if (cur.emb && $("teach").checked && cur.from !== "yours" && taught.length < 300) { taught.push({ name: cur.picked, emb: cur.emb.map(v => +v.toFixed(4)) }); store("pl.taught", taught) }
   cur = null; $("step2").hidden = true; $("guesses").hidden = true; $("previewWrap").hidden = true; $("resetLogCard").hidden = true; $("photo").value = ""; $("grams").value = ""; $("pieces").value = ""; $("mealTag").value = "";
+  autoSelectMeal();
   say(keepLogging ? "Saved! Search or snap your next item." : "Saved."); render(); renderRecent();
   if (keepLogging) { $("search").focus(); } else { showTab("home"); }
 }
@@ -697,7 +698,36 @@ function render() {
     else if (fbToday >= 25) scoreTxt = "🥗 Fiber Pro";
     else scoreTxt = "⚡ Active Day";
   }
-  $("bokkaloScore").textContent = scoreTxt;
+  const scorePill = $("bokkaloScore");
+  scorePill.textContent = scoreTxt;
+  scorePill.style.background = t > goal * 1.15 ? "rgba(217,56,41,.16)" : (scoreTxt.includes("Beast") || scoreTxt.includes("Clean") ? "var(--accent-soft)" : "rgba(230,147,30,.15)");
+  scorePill.style.color = t > goal * 1.15 ? "var(--over)" : (scoreTxt.includes("Beast") || scoreTxt.includes("Clean") ? "var(--accent)" : "var(--carb)");
+
+  const calcStreak = pred => {
+    let s = 0;
+    for (let i = 0; i < 30; i++) {
+      const dt = key(dayAt(-i));
+      if (pred(dt)) s++;
+      else if (i === 0) continue;
+      else break;
+    }
+    return s;
+  };
+  const pStreak = calcStreak(dt => sum(logs.filter(e => e.date === dt), "p") >= targets.p * 0.9);
+  const wStreak = calcStreak(dt => num(water[dt] || 0) >= wGoal);
+  const stStreak = calcStreak(dt => num((track[dt] || {}).steps || 0) >= 6000);
+  const streakChips = [
+    ["💪 Protein: " + pStreak + "d", "var(--prot)"],
+    ["💧 Water: " + wStreak + "d", "var(--fat)"],
+    ["👟 Steps: " + stStreak + "d", "var(--carb)"]
+  ];
+  const mkStreakChips = box => box.replaceChildren(...streakChips.map(([txt, clr]) => {
+    const sp = el("span", txt, "pill-btn");
+    sp.style.borderColor = clr; sp.style.color = clr;
+    return sp;
+  }));
+  mkStreakChips($("goalStreaks"));
+  if ($("progGoalStreaks")) mkStreakChips($("progGoalStreaks"));
 
   $("hdrStreak").textContent = loggedDays.length + "d";
   $("streakDays").textContent = loggedDays.length + " / 7";
@@ -746,6 +776,11 @@ $("wAdd250").onclick = () => addWater(250);
 $("wAdd500").onclick = () => addWater(500);
 $("wSub250").onclick = () => addWater(-250);
 $("wReset").onclick = () => { const k = key(dayAt(offset)); water[k] = 0; store("pl.water", water); render(); say("Water reset to 0 ml."); };
+$("wCustomAdd").onclick = () => {
+  const v = Math.round(num($("wCustom").value));
+  if (!v) { say("Enter water amount in ml."); return }
+  addWater(v); $("wCustom").value = ""; say("Added " + v + " ml water.");
+};
 
 function renderProgress() {
   document.querySelectorAll("#progRange [data-range]").forEach(b => {
@@ -1254,47 +1289,121 @@ function hashPass(s) {
   return (h >>> 0).toString(16);
 }
 let auth = load("pl.auth", null);
+let profiles = load("pl.profiles", []);
+if (auth && !profiles.some(p => p.user === auth.user)) {
+  profiles.push({ name: auth.name, user: auth.user, passHash: auth.passHash, savedPass: auth.savedPass || "" });
+  store("pl.profiles", profiles);
+}
+let creatingNewUser = false;
 function renderAuthUI() {
   const ov = $("authOverlay");
-  if (!auth) {
+  if (!auth || creatingNewUser) {
     ov.hidden = false;
     $("authTitle").textContent = "Welcome to Bokkalo Diet";
     $("authSub").textContent = "Create your local profile (stored on this device only)";
     $("authName").hidden = false;
     $("authSubmit").textContent = "Create Local Profile";
+    $("authForgotBtn").hidden = true;
+    $("authNewUserBtn").hidden = true;
+    $("authResetBox").hidden = true;
   } else if (!auth.loggedIn) {
     ov.hidden = false;
     $("authTitle").textContent = "Sign in to Bokkalo Diet";
-    $("authSub").textContent = "Enter your local username and password";
+    $("authSub").textContent = "Tap a saved user or enter username & password";
     $("authName").hidden = true;
     $("authSubmit").textContent = "Sign In";
+    $("authForgotBtn").hidden = false;
+    $("authNewUserBtn").hidden = false;
   } else {
     ov.hidden = true;
     $("userGreet").hidden = !auth.name;
     $("userGreet").textContent = auth.name ? ("Hi, " + auth.name) : "";
     $("accName").value = auth.name || "";
   }
+  const pChips = $("authProfileChips");
+  if (profiles.length && (!auth || !auth.loggedIn || creatingNewUser)) {
+    pChips.hidden = false;
+    pChips.replaceChildren(...profiles.map((pr, idx) => {
+      const b = el("button", "User " + (idx + 1) + ": " + (pr.name || pr.user), "chip");
+      b.type = "button";
+      b.onclick = () => {
+        creatingNewUser = false;
+        $("authUser").value = pr.user || "";
+        $("authPass").value = pr.savedPass || "";
+        $("authErr").hidden = true;
+        renderAuthUI();
+      };
+      return b;
+    }));
+  } else {
+    pChips.hidden = true;
+  }
 }
+$("toggleUserVis").onclick = () => {
+  const inp = $("authUser");
+  inp.type = inp.type === "password" ? "text" : "password";
+  $("toggleUserVis").textContent = inp.type === "password" ? "👁" : "🙈";
+};
+$("togglePassVis").onclick = () => {
+  const inp = $("authPass");
+  inp.type = inp.type === "password" ? "text" : "password";
+  $("togglePassVis").textContent = inp.type === "password" ? "👁" : "🙈";
+};
+$("authNewUserBtn").onclick = () => { creatingNewUser = true; $("authName").value = ""; $("authUser").value = ""; $("authPass").value = ""; renderAuthUI(); };
+$("authForgotBtn").onclick = () => { $("authResetBox").hidden = !$("authResetBox").hidden; };
+$("authResetDo").onclick = () => {
+  const rn = $("authResetName").value.trim().toLowerCase(), np = $("authResetPass").value, err = $("authErr");
+  const target = profiles.find(p => (p.name || "").trim().toLowerCase() === rn) || (auth && (auth.name || "").trim().toLowerCase() === rn ? auth : null);
+  if (!target || !np) { err.hidden = false; err.textContent = "Name didn't match your saved profile, or new password is empty."; return }
+  target.passHash = hashPass(target.user + ":" + np);
+  target.savedPass = np;
+  auth = { ...target, loggedIn: true };
+  const idx = profiles.findIndex(p => p.user === auth.user);
+  if (idx >= 0) profiles[idx] = { name: auth.name, user: auth.user, passHash: auth.passHash, savedPass: np };
+  store("pl.profiles", profiles); store("pl.auth", auth);
+  err.hidden = true; $("authResetBox").hidden = true; $("authResetPass").value = ""; renderAuthUI();
+};
+$("authImportFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.user) {
+      $("authUser").value = d.user;
+      if (d.pass) $("authPass").value = d.pass;
+      if (d.name) $("authName").value = d.name;
+      $("authErr").hidden = true;
+    }
+  } catch (err) { $("authErr").hidden = false; $("authErr").textContent = "Could not read profile file."; }
+  e.target.value = "";
+};
 $("authSubmit").onclick = () => {
   const u = $("authUser").value.trim(), p = $("authPass").value, err = $("authErr");
-  if (!auth) {
+  if (!auth || creatingNewUser) {
     const n = $("authName").value.trim();
     if (!n || !u || !p) { err.hidden = false; err.textContent = "Enter your name, username, and password."; return }
-    auth = { name: n, user: u, passHash: hashPass(u + ":" + p), loggedIn: true };
-    store("pl.auth", auth); err.hidden = true; $("authPass").value = ""; renderAuthUI();
+    const rec = { name: n, user: u, passHash: hashPass(u + ":" + p), savedPass: p };
+    const idx = profiles.findIndex(x => x.user === u);
+    if (idx >= 0) profiles[idx] = rec; else profiles.push(rec);
+    auth = { ...rec, loggedIn: true };
+    creatingNewUser = false;
+    store("pl.profiles", profiles); store("pl.auth", auth); err.hidden = true; $("authPass").value = ""; renderAuthUI();
   } else {
-    if (u !== auth.user || hashPass(u + ":" + p) !== auth.passHash) {
+    const matched = profiles.find(pr => pr.user === u && hashPass(u + ":" + p) === pr.passHash) || (u === auth.user && hashPass(u + ":" + p) === auth.passHash ? auth : null);
+    if (!matched) {
       err.hidden = false; err.textContent = "Incorrect username or password."; return;
     }
-    auth.loggedIn = true; store("pl.auth", auth); err.hidden = true; $("authPass").value = ""; renderAuthUI();
+    auth = { ...matched, savedPass: p, loggedIn: true };
+    store("pl.auth", auth); err.hidden = true; $("authPass").value = ""; renderAuthUI();
   }
 };
 $("accSaveBtn").onclick = () => {
   if (!auth) return;
   const n = $("accName").value.trim(), np = $("accNewPass").value;
   if (n) auth.name = n;
-  if (np) auth.passHash = hashPass(auth.user + ":" + np);
-  store("pl.auth", auth); $("accNewPass").value = ""; renderAuthUI();
+  if (np) { auth.passHash = hashPass(auth.user + ":" + np); auth.savedPass = np; }
+  const idx = profiles.findIndex(p => p.user === auth.user);
+  if (idx >= 0) profiles[idx] = { name: auth.name, user: auth.user, passHash: auth.passHash, savedPass: auth.savedPass || "" };
+  store("pl.profiles", profiles); store("pl.auth", auth); $("accNewPass").value = ""; renderAuthUI();
   $("accStatus").hidden = false; $("accStatus").textContent = "Profile updated.";
 };
 $("accLogoutBtn").onclick = () => {
@@ -1355,6 +1464,11 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 }
+function autoSelectMeal() {
+  const h = new Date().getHours();
+  $("meal").value = h >= 5 && h < 11 ? "Breakfast" : h >= 11 && h < 16 ? "Afternoon" : h >= 16 && h < 20 ? "Evening" : "Night";
+}
+autoSelectMeal();
 render(); init();
 
 /* ---------- intro splash (16:9 video + audio + custom media + floating foods) ---------- */
@@ -1703,42 +1817,4 @@ $("recSave").onclick = () => {
   say("Saved recipe '" + name + "' to My Foods.");
 };
 
-/* ---------- saved barcode memory ---------- */
-let activeBarcode = null;
-function handleBarcode(code) {
-  const c = String(code || "").trim();
-  if (!c) return;
-  activeBarcode = c;
-  $("barcodeInput").value = c;
-  const saved = barcodes[c];
-  if (saved && allFoods()[saved.name]) {
-    $("barcodeLinkBar").hidden = true;
-    pick(saved.name, "search", null);
-    if (saved.g) { $("grams").value = saved.g; calc(); }
-    say("Barcode matched: " + saved.name);
-  } else {
-    $("barcodeLinkBar").hidden = false;
-    $("barcodeLbl").textContent = "New barcode: " + c + " — pick a food then tap Link.";
-    say("Barcode " + c + " scanned. Search/pick a food to link it.");
-  }
-}
-$("barcodeInput").onchange = () => handleBarcode($("barcodeInput").value);
-$("linkBarcodeBtn").onclick = () => {
-  if (!activeBarcode || !cur || !cur.picked) { say("Pick a food first to link this barcode."); return }
-  barcodes[activeBarcode] = { name: cur.picked, g: num($("grams").value) || 0 };
-  store("pl.barcodes", barcodes);
-  $("barcodeLinkBar").hidden = true;
-  say("Linked barcode " + activeBarcode + " to " + cur.picked + ".");
-};
-$("barcodeFile").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  if (!("BarcodeDetector" in window)) { say("Camera barcode scan not supported in this browser — type the barcode # manually."); e.target.value = ""; return }
-  try {
-    const det = new BarcodeDetector();
-    const bmp = await createImageBitmap(f);
-    const res = await det.detect(bmp);
-    if (res && res.length && res[0].rawValue) handleBarcode(res[0].rawValue);
-    else say("No barcode found in photo. Try closer or type the #.");
-  } catch (err) { say("Could not read barcode. Type the # manually."); }
-  e.target.value = "";
-};
+/* barcode UI removed */
