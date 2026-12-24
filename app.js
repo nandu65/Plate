@@ -1413,12 +1413,9 @@ $("accLogoutBtn").onclick = () => {
 renderAuthUI();
 
 /* ---------- automatic step counter sync ---------- */
-function syncStepsFromSensor() {
+function syncStepsFromSensor(showMsg) {
   if (!window.AndroidBridge || !AndroidBridge.getTodaySteps) return;
   try {
-    if (AndroidBridge.hasStepPermission && AndroidBridge.hasStepPermission()) {
-      $("autoStepsBtn").hidden = true;
-    }
     const s = Number(AndroidBridge.getTodaySteps()) || 0;
     if (s > 0) {
       const tk = key(new Date());
@@ -1428,18 +1425,22 @@ function syncStepsFromSensor() {
         store("pl.track", track);
         render();
       }
+      if (showMsg) say("Steps refreshed: " + Math.max(s, curT.steps || 0) + " steps.");
+    } else if (showMsg) {
+      say("Steps refreshed (0 steps recorded yet).");
     }
   } catch (e) {}
 }
 window.addEventListener("focus", syncStepsFromSensor);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncStepsFromSensor(); });
 $("autoStepsBtn").onclick = () => {
-  if (window.AndroidBridge && AndroidBridge.requestStepPermission) {
-    AndroidBridge.requestStepPermission();
-    setTimeout(syncStepsFromSensor, 600);
-    say("Automatic step counting enabled.");
+  if (window.AndroidBridge) {
+    if (AndroidBridge.hasStepPermission && !AndroidBridge.hasStepPermission() && AndroidBridge.requestStepPermission) {
+      AndroidBridge.requestStepPermission();
+    }
+    syncStepsFromSensor(true);
   } else {
-    say("Automatic step sensor works in the Android app.");
+    say("Step refresh works in the Android app.");
   }
 };
 syncStepsFromSensor();
